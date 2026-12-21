@@ -1,7 +1,7 @@
 
 """
 Settings for the SmartMart backend.
-Supports SQLite locally and Neon PostgreSQL online.
+Supports SQLite locally and PostgreSQL online (Render / Neon).
 """
 
 import os
@@ -11,7 +11,9 @@ import dj_database_url
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BASE_DIR.parent
 
-# ---------------------------------------------------------------- EASY SETTINGS
+# ----------------------------------------------------------------
+# EASY SETTINGS
+# ----------------------------------------------------------------
 
 STORE_NAME = os.environ.get("SMARTMART_STORE_NAME", "SmartMart")
 TIME_ZONE = os.environ.get("SMARTMART_TIME_ZONE", "Asia/Kolkata")
@@ -25,7 +27,9 @@ STATE_BILL_DAYS = int(os.environ.get("SMARTMART_STATE_BILL_DAYS", "90"))
 STATE_FOOT_DAYS = int(os.environ.get("SMARTMART_STATE_FOOT_DAYS", "60"))
 POLL_SECONDS = 3
 
-# ---------------------------------------------------------------- SECURITY
+# ----------------------------------------------------------------
+# SECURITY
+# ----------------------------------------------------------------
 
 DEV_SECRET = "dev-only-secret-key-change-me-before-real-use"
 
@@ -34,14 +38,9 @@ DEBUG = os.environ.get("SMARTMART_DEBUG", "1") == "1"
 
 ALLOWED_HOSTS = [
     h.strip()
-    for h in os.environ.get("SMARTMART_ALLOWED_HOSTS", "*").split(",")
+    for h in os.environ.get("SMARTMART_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if h.strip()
 ]
-
-if not DEBUG and SECRET_KEY == DEV_SECRET:
-    raise RuntimeError(
-        "Set SMARTMART_SECRET_KEY before running in production."
-    )
 
 CSRF_TRUSTED_ORIGINS = [
     o.strip()
@@ -49,7 +48,14 @@ CSRF_TRUSTED_ORIGINS = [
     if o.strip()
 ]
 
-# ---------------------------------------------------------------- APPLICATIONS
+if not DEBUG and SECRET_KEY == DEV_SECRET:
+    raise RuntimeError(
+        "Set SMARTMART_SECRET_KEY before running in production."
+    )
+
+# ----------------------------------------------------------------
+# APPLICATIONS
+# ----------------------------------------------------------------
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -64,6 +70,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -89,9 +96,9 @@ TEMPLATES = [{
 
 WSGI_APPLICATION = "smartmart.wsgi.application"
 
-# ---------------------------------------------------------------- DATABASE
-# Online: Neon PostgreSQL through DATABASE_URL
-# Local: SQLite database
+# ----------------------------------------------------------------
+# DATABASE
+# ----------------------------------------------------------------
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
@@ -111,7 +118,9 @@ else:
         }
     }
 
-# ---------------------------------------------------------------- PASSWORD VALIDATION
+# ----------------------------------------------------------------
+# PASSWORD VALIDATION
+# ----------------------------------------------------------------
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -129,7 +138,9 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-# ---------------------------------------------------------------- SESSIONS AND COOKIES
+# ----------------------------------------------------------------
+# SESSIONS AND COOKIES
+# ----------------------------------------------------------------
 
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 SESSION_COOKIE_HTTPONLY = True
@@ -142,7 +153,9 @@ CSRF_COOKIE_SECURE = not DEBUG
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 
-# ---------------------------------------------------------------- LANGUAGE AND STATIC FILES
+# ----------------------------------------------------------------
+# LANGUAGE AND STATIC FILES
+# ----------------------------------------------------------------
 
 LANGUAGE_CODE = "en-us"
 USE_I18N = False
@@ -150,12 +163,19 @@ USE_TZ = True
 
 TIME_ZONE = TIME_ZONE
 
-STATIC_URL = "static/"
-DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# ----------------------------------------------------------------
+# FILE UPLOADS
+# ----------------------------------------------------------------
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
-# ---------------------------------------------------------------- REST FRAMEWORK
+# ----------------------------------------------------------------
+# REST FRAMEWORK
+# ----------------------------------------------------------------
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -175,3 +195,5 @@ REST_FRAMEWORK = {
     },
     "URL_FORMAT_OVERRIDE": None,
 }
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
