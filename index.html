@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SmartMart Control</title>
+<meta name="claude:search" content="A login-protected supermarket inventory and footfall dashboard. It imports bills from a separate billing counter, reduces stock automatically, and alerts the manager about low stock, expiry and slow-moving items. Includes sales reports, entrance footfall charts and a stock audit. Looks like a retail inventory admin panel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef2f0;--sf:#fff;--ink:#10231f;--mu:#5b6b66;--ln:#d5dedb;--ac:#0f766e;--acx:#fff;--wa:#b86e00;--er:#b42318;--ok:#157347;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1715;--sf:#15221f;--ink:#e6f0ed;--mu:#97aaa4;--ln:#27403a;--ac:#2dd4bf;--acx:#06201c;--wa:#f2b84b;--er:#ff8a7a;--ok:#5fd28f}}
+:root[data-theme="dark"]{--bg:#0d1715;--sf:#15221f;--ink:#e6f0ed;--mu:#97aaa4;--ln:#27403a;--ac:#2dd4bf;--acx:#06201c;--wa:#f2b84b;--er:#ff8a7a;--ok:#5fd28f}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Sora",system-ui,-apple-system,"Segoe UI",sans-serif}
+#app{display:flex;min-height:100vh}
+aside{width:215px;background:#10231f;color:#eef2f0;padding:20px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+aside b{font-size:17px;padding:0 10px 2px}aside small{padding:0 10px 14px;opacity:.6}
+aside button{background:none;border:0;color:inherit;text-align:left;padding:10px;border-radius:8px;font:inherit;cursor:pointer;opacity:.8}
+aside button.on,aside button:hover{background:rgba(255,255,255,.14);opacity:1}aside .sp{flex:1}
+main{flex:1;padding:24px;max-width:1040px;min-width:0}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}.sub{color:var(--mu);margin:0 0 18px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:12px 14px}
+.stat span{color:var(--mu);font-size:12px}.stat div{font-size:26px;font-weight:700}
+input,select,textarea,button.b{font:inherit;padding:9px 11px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+button.b{background:var(--ac);color:var(--acx);border-color:var(--ac);cursor:pointer;font-weight:600}
+button.b.g{background:none;color:var(--ink);border-color:var(--ln)}button.b.r{background:none;color:var(--er);border-color:var(--er)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.row>input,.row>select{flex:1;min-width:120px}
+textarea{width:100%;min-height:80px;font-family:ui-monospace,monospace;font-size:13px;margin-bottom:8px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--ln);white-space:nowrap}th{color:var(--mu);font-weight:500}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px;border:1px solid currentColor}
+.ok{color:var(--ok)}.wa{color:var(--wa)}.er{color:var(--er)}.mu{color:var(--mu)}
+.empty{color:var(--mu);padding:18px;text-align:center;border:1px dashed var(--ln);border-radius:10px}
+.bars{display:flex;gap:3px;align-items:flex-end;height:110px}.bars i{flex:1;background:var(--ac);border-radius:3px 3px 0 0;min-height:2px}
+.lab{display:flex;gap:3px;font-size:10px;color:var(--mu)}.lab span{flex:1;text-align:center}
+.split{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--ln)}
+.al{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mu);margin-bottom:12px}.flow b{color:var(--ink);padding:4px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg)}
+.auth{max-width:360px;margin:12vh auto;padding:20px;width:100%}.auth input{width:100%;margin-bottom:10px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:#10231f;color:#fff;padding:10px 16px;border-radius:8px;z-index:9;max-width:90%}
+@media(max-width:720px){#app{display:block}aside{position:fixed;bottom:0;left:0;right:0;top:auto;width:100%;height:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5;overflow-x:auto}
+aside b,aside small,aside .sp{display:none}aside button{flex:1;text-align:center;padding:8px 6px;font-size:12px;white-space:nowrap}main{padding:16px 14px 90px}}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}#dlg[hidden]{display:none}
+.mb{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:20px;max-width:460px;width:100%;max-height:90vh;overflow:auto}.mb textarea{min-height:200px}
+@media print{aside,main,#toast,.np{display:none!important}#dlg{position:static;background:none;display:block}.mb{border:0;max-width:none}}
+</style>
+<style>
+/* ---- SMART MART 360 upgrade: styles for the three new pages only ---- */
+.nf-scroll{max-height:300px;overflow:auto}
+.nf-warn{border-left:4px solid var(--wa)}
+.nf-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.nf-hint{font-size:12px;color:var(--mu);margin:4px 0 0}
+.nf-bar{height:10px;border-radius:5px;background:var(--ln);overflow:hidden;min-width:90px}.nf-bar i{display:block;height:100%;background:var(--ac)}
+.nf-why td{white-space:normal;background:var(--bg)}.nf-why ul{margin:0;padding-left:18px}.nf-why li{margin:3px 0}
+.nf-leg{display:flex;gap:14px;font-size:12px;color:var(--mu);margin:8px 0 0}.nf-leg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+aside .nf-live{padding:0 10px 6px;font-size:12px}.auth .nf-tabs{margin-bottom:14px}.auth .row label{display:flex;gap:6px;align-items:center}
+/* ---- Scan with camera (billing and products) ---- */
+#scanner{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#06110E;border-left:1px solid #34483F;z-index:8;overflow:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 10px}#scanner[hidden]{display:none}
+body.sc-open #app{padding-right:420px}@media(max-width:900px){body.sc-open #app{padding-right:0}#scanner{width:100%}}
+.sc-box{--sf:#14251F;--bg:#06110E;--ink:#F4F7F5;--mu:#A6B8B0;--ln:#34483F;--ac:#24CDBA;--acx:#06201B;--ok:#24CDBA;--er:#E98579;--wa:#E5BD55;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:12px;padding:16px;width:100%;max-width:560px}
+.sc-box .b.r{color:#E98579;border-color:#E98579;background:none}
+.sc-box .tag.wa{color:#E5BD55}
+#sm-reader{width:100%;min-height:200px;background:#000;border-radius:8px;overflow:hidden;border:1px solid var(--ln);margin-bottom:8px}#sm-reader video{width:100%!important;object-fit:cover}
+.sc-res{border:1px solid var(--ln);border-radius:10px;padding:12px;margin:8px 0;background:var(--bg)}.sc-res table td,.sc-res table th{white-space:normal;border-color:var(--ln)}.sc-err{border-color:var(--er);color:var(--er)}
+@media(max-width:720px){.sc-box{padding:12px}}
+/* ---- POS billing + receipt ---- */
+.pos{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:16px;align-items:start}@media(max-width:900px){.pos{grid-template-columns:1fr}}
+.big{font-size:26px;font-weight:700}
+.rc{background:#fff;color:#111;font:13px/1.45 ui-monospace,Consolas,monospace;padding:14px;border-radius:8px}.rc table{font-size:12px}.rc th,.rc td{color:#111;border-bottom:1px dashed #bbb;padding:3px 2px;white-space:normal}.rc hr{border:0;border-top:1px dashed #666}.rc .t{display:flex;justify-content:space-between}
+@media print{@page{margin:6mm}aside,main,#toast,.np,#scanner,#app{display:none!important}body{background:#fff!important}#dlg{position:static;background:none;display:block;padding:0}.mb{background:#fff!important;border:0;max-width:80mm;width:80mm;margin:0 auto;padding:0;max-height:none;overflow:visible}.rc{padding:0}}
+</style></head><body>
+<div id="app"><div class="auth card">Loading…</div></div><div id="dlg" hidden></div><div id="toast" hidden></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D0=()=>({products:[],bills:[],foot:[],events:[],dis:[],audit:{},cfg:{exp:15,nosale:14,queue:8,gst:5},queue:0,wo:[],rets:[],rc:[],team:null});
+/* All shop data lives in the Django database. S is only this browser's copy: it is filled from /api/state/ and refreshed every few seconds. */
+let S=D0(),AUTH=null,view="dash";
+const ROLE_LABEL={admin:"Admin",manager:"Manager",staff:"Staff"};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3500)};
+const dstr=o=>new Date(Date.now()+o*864e5).toISOString().slice(0,10),today=()=>dstr(0),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const mgr=()=>!!AUTH&&(AUTH.role==="admin"||AUTH.role==="manager"),isAdmin=()=>!!AUTH&&AUTH.role==="admin";
+const stock=p=>p.batches.reduce((a,b)=>a+b.qty,0),days=d=>Math.ceil((new Date(d)-new Date(today()))/864e5);
+const sold=(p,from)=>S.bills.filter(b=>!from||b.t.slice(0,10)>=from).reduce((a,b)=>a+b.items.filter(i=>i.id===p.id).reduce((x,i)=>x+i.q,0),0);
+const emailOk=e=>/^[^\s'"<>\\]+@[^\s'"<>\\]+\.[^\s'"<>\\]+$/.test(e);
+
+/* ---------- talking to the Django server (login session + CSRF) ---------- */
+class ApiErr extends Error{constructor(m,status,code){super(m);this.status=status;this.code=code}}
+const cookie=n=>{const m=document.cookie.split("; ").find(c=>c.startsWith(n+"="));return m?decodeURIComponent(m.slice(n.length+1)):""};
+async function call(path,method,body){method=(method||"GET").toUpperCase();const h={"Accept":"application/json"};if(body!==undefined)h["Content-Type"]="application/json";if(method!=="GET")h["X-CSRFToken"]=cookie("csrftoken");
+ let r;try{r=await fetch(path,{method,headers:h,credentials:"same-origin",body:body!==undefined?JSON.stringify(body):undefined})}catch(e){throw new ApiErr("Cannot reach the server. Check your connection and that the Django server is running.",0,"offline")}
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok){const m=j&&j.detail;throw new ApiErr(typeof m==="string"?m:r.status===403?"You are not allowed to do this.":"Server error "+r.status,r.status,j&&j.code)}
+ return j}
+function failed(e){if(!(e instanceof ApiErr)){console.error(e);return toast("Something went wrong: "+e.message)}
+ if(e.status===401&&AUTH){resetLocal();toast("You were logged out. Please log in again.");return R()}
+ if(e.code==="no_shop"&&AUTH){AUTH.shop=null;stopPolling();return R()}
+ toast(e.message);if(e.status===404||e.status===409)pollNow()}
+function resetLocal(){authMode="login";stopPolling();S=D0();AUTH=null;SYNC.revs={};SYNC.err=null;SYNC.last=null;cart=[];disc=0;editId=null;pq="";FQ.length=0;ps.r=null;try{scanClose()}catch(e){}camStop()}
+async function mut(fn,ok){try{const r=await fn();await pollFresh();if(ok)toast(typeof ok==="function"?ok(r):ok);return r||true}catch(e){failed(e);return null}}
+
+/* ---------- live sync: ask the server every few seconds what changed, so all users of a shop see the same data ---------- */
+const SYNC={revs:{},busy:null,again:false,t:null,last:null,err:null,pending:false,secs:3};
+const FQ=[];let fqBusy=false;
+const VIEW_DEPS={dash:["products","bills","foot","misc"],products:["products","misc"],billing:["products","misc"],bills:["bills","products"],footfall:["foot","misc"],reports:["products","bills","misc"],alerts:["products","bills","misc"],team:["team","misc"]};
+function applyState(d){const x=d.data||{};
+ if("products" in x)S.products=x.products;if("wo" in x)S.wo=x.wo;
+ if("bills" in x)S.bills=x.bills;if("rets" in x)S.rets=x.rets;
+ if("foot" in x)S.foot=x.foot.concat(FQ);
+ if("cfg" in x){S.cfg=x.cfg;S.queue=x.queue;S.dis=x.dis;S.audit=x.audit;S.events=x.events}
+ if("team" in x)S.team=x.team;
+ SYNC.revs=d.revs}
+const stateUrl=()=>{const r=SYNC.revs;return "/api/state/"+(r.products!=null?`?p=${r.products}&b=${r.bills}&f=${r.foot}&m=${r.misc}&t=${r.team}`:"")};
+function pollNow(quiet){if(!AUTH||!AUTH.shop)return Promise.resolve(false);
+ if(SYNC.busy){SYNC.again=true;return SYNC.busy}
+ SYNC.busy=(async()=>{let changed=[];try{
+   const d=await call(stateUrl());SYNC.err=null;SYNC.last=new Date();
+   if(AUTH&&d.role&&d.role!==AUTH.role){AUTH.role=d.role;changed.push("role")}
+   if(AUTH&&AUTH.shop&&d.shop)AUTH.shop.name=d.shop;
+   changed=changed.concat(d.changed);applyState(d);footFlush();
+   if(changed.length){quiet?navBadge():softRender(changed)}
+  }catch(e){if(e instanceof ApiErr&&(e.status===401||e.code==="no_shop"))failed(e);else SYNC.err=e.message}
+  finally{SYNC.busy=null;liveBadge();if(SYNC.again){SYNC.again=false;pollNow(quiet)}}
+  return changed.length>0})();
+ return SYNC.busy}
+async function pollFresh(){while(SYNC.busy){try{await SYNC.busy}catch(e){}}return pollNow(true)}   /* a poll that STARTS after our change, so we never draw stale data */
+function startPolling(){stopPolling();const tick=async()=>{SYNC.t=null;if(!AUTH||!AUTH.shop)return;await pollNow();if(AUTH&&AUTH.shop)SYNC.t=setTimeout(tick,(document.hidden?15:SYNC.secs)*1000)};SYNC.t=setTimeout(tick,SYNC.secs*1000)}
+function stopPolling(){clearTimeout(SYNC.t);SYNC.t=null}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNow()});window.addEventListener("online",()=>pollNow());
+function formSnap(){const m=document.querySelector("main");if(!m)return null;const v={};m.querySelectorAll("input[id],select[id],textarea[id]").forEach(e=>{v[e.id]={v:e.type==="checkbox"?e.checked:e.value,f:e===document.activeElement,a:e.selectionStart,b:e.selectionEnd}});return{v,view,y:window.scrollY}}
+function formRestore(s){if(!s||s.view!==view)return;Object.keys(s.v).forEach(id=>{const e=document.getElementById(id),o=s.v[id];if(!e)return;if(e.type==="checkbox")e.checked=o.v;else if(e.value!==o.v)e.value=o.v;if(o.f){e.focus();try{e.setSelectionRange(o.a,o.b)}catch(x){}}});window.scrollTo(0,s.y)}
+function softRender(changed){if(!AUTH||!AUTH.shop)return;
+ if(changed.includes("role"))return R();
+ const deps=VIEW_DEPS[view];if(!deps||!changed.some(c=>deps.includes(c)))return navBadge();   /* Stock AI / Downloads load their own data on demand */
+ if(!$("#dlg").hidden){SYNC.pending=true;return}                                               /* never redraw under an open receipt or confirmation */
+ const s=formSnap();R();formRestore(s)}
+function navBadge(){const b=document.querySelector('aside button[data-v="alerts"]');if(b&&mgr()){const n=alerts().length;b.textContent="Alerts"+(n?" ("+n+")":"")}}
+function liveBadge(){const e=$("#live");if(e){e.textContent=SYNC.err?"⚠ Offline. Retrying…":SYNC.last?"● Live · "+SYNC.last.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"Connecting…";e.className="nf-live "+(SYNC.err?"er":"ok")}if(typeof nfStatus==="function")nfStatus()}
+async function footFlush(){if(fqBusy||!FQ.length||!AUTH||!AUTH.shop||!mgr())return;fqBusy=true;const b=FQ.slice();try{await call("/api/foot/","POST",{entries:b});FQ.splice(0,b.length)}catch(e){if(e instanceof ApiErr&&e.status>=400)FQ.splice(0,b.length)}finally{fqBusy=false}}
+
+const demoBtn=()=>isAdmin()?'<button class="b" onclick="loadDemo()">Load demo data</button>':'<p class="mu">Ask an Admin to load the sample data.</p>';
+function alerts(){const a=[];S.products.forEach(p=>{const st=stock(p);
+if(st<=p.min)a.push({id:"low:"+p.id+":"+st,t:"wa",m:`${p.name}: only ${st} left. Restock now.`,act:"Mark as restocked"});
+p.batches.filter(b=>b.qty>0&&b.exp).forEach(b=>{const d=days(b.exp);
+if(d<=S.cfg.exp)a.push({id:"exp:"+p.id+":"+b.exp,t:d<0?"er":"wa",m:`${p.name} (${b.qty} units) ${d<0?"expired "+(-d)+" days ago":"expires in "+d+" days, on "+b.exp}. Replace it.`,act:"Mark as replaced"});
+const last=S.bills.filter(x=>x.items.some(i=>i.id===p.id)).map(x=>x.t).sort().pop();
+const idle=last?(Date.now()-new Date(last))/864e5:S.cfg.nosale+1;
+if(idle>=S.cfg.nosale&&d<=S.cfg.exp*2&&d>=0)a.push({id:"ns:"+p.id+":"+b.exp,t:"wa",m:`${p.name} is not selling and expires on ${b.exp}. Replace it with new products.`,act:"Mark as replaced"})})});
+if(S.queue>S.cfg.queue)a.push({id:"q:"+S.queue,t:"er",m:`${S.queue} customers waiting at billing. Open another counter.`,act:"Dismiss"});
+return a.filter(x=>!S.dis.includes(x.id))}
+
+let authMode="login",regKind="create";
+function authView(){const reg=authMode==="register",e0=($("#em")||{}).value||"",p0=($("#pw")||{}).value||"";
+$("#app").innerHTML=`<div class="auth card"><h1>SmartMart Control</h1><p class="sub">${reg?"Create your account. Everyone who joins the same shop shares its products, stock and bills.":"Log in to your shop."}</p>
+<div class="nf-tabs"><button class="b ${reg?"g":""}" onclick="authMode='login';authView()">Log in</button><button class="b ${reg?"":"g"}" onclick="authMode='register';authView()">Register</button></div>
+<input id="em" type="email" placeholder="Email" autocomplete="username" onkeydown="if(event.key==='Enter')authGo()"><input id="pw" type="password" placeholder="Password${reg?" (8+ characters)":""}" autocomplete="${reg?"new-password":"current-password"}" onkeydown="if(event.key==='Enter')authGo()">
+${reg?`<div class="row"><label><input type="radio" name="rk" ${regKind==="create"?"checked":""} onchange="regKind='create';authView()" style="width:auto;margin:0"> Create a new shop</label><label><input type="radio" name="rk" ${regKind==="join"?"checked":""} onchange="regKind='join';authView()" style="width:auto;margin:0"> Join a shop with a code</label></div>${regKind==="create"?'<input id="sn" placeholder="Shop name (e.g. Corner Mart)" maxlength="120">':'<input id="sc" placeholder="Shop code from your admin" maxlength="12" style="text-transform:uppercase">'}`:""}
+<button class="b" style="width:100%" onclick="authGo()">${reg?"Register":"Log in"}</button></div>`;$("#em").value=e0;$("#pw").value=p0}
+async function authGo(){const e=$("#em").value.trim().toLowerCase(),p=$("#pw").value,reg=authMode==="register";
+ if(!emailOk(e))return toast("Enter a valid email address.");if(!p)return toast("Enter your password.");if(reg&&p.length<8)return toast("Use a password of 8 or more characters.");
+ const b={email:e,password:p};if(reg){b.mode=regKind;if(regKind==="join"){b.shop_code=($("#sc").value||"").trim();if(!b.shop_code)return toast("Enter the shop code.")}else b.shop_name=($("#sn").value||"").trim()}
+ try{await afterAuth(await call(reg?"/api/auth/register/":"/api/auth/login/","POST",b))}catch(x){failed(x)}}
+function setupView(){$("#app").innerHTML=`<div class="auth card"><h1>Choose your shop</h1><p class="sub">${esc(AUTH.email)} is not part of a shop yet. Join your team's shop with its code, or create a new shop.</p>
+<h2>Join a shop</h2><input id="sc" placeholder="Shop code" maxlength="12" style="text-transform:uppercase"><button class="b" style="width:100%" onclick="setupGo('join')">Join shop</button>
+<h2 style="margin-top:18px">Or create a new shop</h2><input id="sn" placeholder="Shop name" maxlength="120"><button class="b g" style="width:100%" onclick="setupGo('create')">Create shop</button><button class="b g" style="width:100%;margin-top:14px" onclick="logout()">Log out</button></div>`}
+async function setupGo(mode){try{await afterAuth(await call("/api/auth/join/","POST",{mode,shop_code:($("#sc").value||"").trim(),shop_name:($("#sn").value||"").trim()}))}catch(x){failed(x)}}
+async function afterAuth(me){AUTH={email:me.email,role:me.role,shop:me.shop};SYNC.secs=me.poll||3;SYNC.revs={};S=D0();
+ if(!AUTH.shop){stopPolling();return R()}
+ await pollNow(true);if(SYNC.err)toast("Could not load the shop data: "+SYNC.err);
+ view=mgr()?"dash":"products";R();startPolling();offerLegacy()}
+async function logout(){try{await call("/api/auth/logout/","POST",{})}catch(e){}resetLocal();R()}
+async function boot(){if(location.protocol==="file:"){$("#app").innerHTML='<div class="auth card"><h1>SmartMart Control</h1><div class="card nf-warn"><h2>Open the app through the Django server</h2><p class="mu">You opened the file directly. Start the server (see README.txt) and open <b>http://localhost:8000</b>.</p></div></div>';return}
+ try{const me=await call("/api/auth/me/");if(me.authenticated)await afterAuth(me);else R()}
+ catch(e){$("#app").innerHTML=`<div class="auth card"><h1>SmartMart Control</h1><div class="card nf-warn"><h2>Cannot reach the server</h2><p class="mu">${esc(e.message)}</p><button class="b" onclick="boot()">Try again</button></div></div>`}}
+
+async function importCsv(txt){const g={};let bad=0;txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const c=l.split(",").map(x=>x.trim());
+if(/^bill/i.test(c[0]))return;const q=parseInt(c[2]);if(!c[0]||!c[1]||!q){bad++;return}(g[c[0]]=g[c[0]]||{t:c[4]||new Date().toISOString(),l:[]}).l.push({bc:c[1],q,price:+c[3]||0})});
+const bills=Object.entries(g).map(([no,v])=>({no,t:v.t,lines:v.l}));let ok=0,dup=0,none=0;
+const r=await mut(async()=>{for(let i=0;i<bills.length;i+=1000){const x=await call("/api/bills/import/","POST",{source:"CSV import",bills:bills.slice(i,i+1000)});ok+=x.ok;dup+=x.dup;none+=x.none}return{}});
+if(r||!bills.length)toast(`${ok} bills imported. Skipped: ${dup} duplicate, ${none} with unknown barcodes, ${bad} bad rows.`);R()}
+function readFile(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importCsv(String(r.result));r.readAsText(f)}
+async function simBill(){const p=S.products.find(x=>x.id===$("#sp").value),q=Math.max(1,+$("#sq").value||1);if(!p)return toast("Add a product first.");
+const r=await mut(()=>call("/api/bills/import/","POST",{source:"Counter feed",bills:[{no:"C"+Date.now().toString().slice(-7),t:new Date().toISOString(),lines:[{bc:p.barcode,q}]}]}));
+if(r){const np=S.products.find(x=>x.id===p.id);toast(`Bill received. ${p.name} stock is now ${np?stock(np):"-"}.`);R()}}
+function sample(){if(!S.products.length)return toast("Add products first.");const p=S.products.slice(0,3);
+const rows=["bill_no,barcode,quantity,price,time",...p.map((x,i)=>`B${1001+i},${x.barcode},${i+1},${x.price},${new Date().toISOString()}`)];
+dl("sample-bills.csv",rows.join("\n"))}
+let dlText="";
+function dl(n,t){dlText=t;const d=$("#dlg");d.hidden=false;d.innerHTML=`<div class="mb"><h2>${esc(n)}</h2><textarea id="ctx" readonly>${esc(t)}</textarea><div class="row"><button class="b" onclick="$('#ctx').select();try{navigator.clipboard.writeText(dlText)}catch(e){document.execCommand('copy')}toast('Copied')">Copy</button><button class="b g" onclick="saveFile('${esc(n)}')">Save file</button><button class="b g" onclick="closeDlg()">Close</button></div></div>`}
+function saveFile(n){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([dlText],{type:"text/csv"}));a.download=n;a.click()}
+function csv(k){dl(k+".csv",(k==="bills"?[["bill_no","time","source","items","total"],...S.bills.map(b=>[b.no,b.t,b.src,b.items.length,b.total])]:[["time","direction","gender"],...S.foot.map(x=>[x.t,x.d,x.g])]).map(r=>r.join(",")).join("\n"))}
+
+async function loadDemo(){const r=await mut(()=>call("/api/data/demo/","POST",{}),"Demo data loaded.");if(r)R()}
+async function clearAll(){const r=await mut(()=>call("/api/data/clear/","POST",{}),"All data cleared.");if(r)R()}
+function legacyData(){try{const o=JSON.parse(localStorage.getItem("smc2"));return o&&Array.isArray(o.products)&&o.products.length?o:null}catch(e){return null}}
+function offerLegacy(){if(!isAdmin()||S.products.length||S.bills.length||!legacyData())return;ask("Data from the old browser-only version was found in this browser. Import it into your shop now? Everyone in the shop will then see it.",importLegacy)}
+async function importLegacy(){const o=legacyData();if(!o)return toast("No old data found in this browser.");
+const r=await mut(()=>call("/api/data/import-legacy/","POST",{products:o.products,bills:o.bills,foot:o.foot,events:o.events,wo:o.wo,rc:o.rc,rets:o.rets,dis:o.dis,audit:o.audit,cfg:o.cfg,queue:o.queue}),"Old data imported.");
+if(r){try{localStorage.setItem("smc2_backup",localStorage.getItem("smc2"));localStorage.removeItem("smc2")}catch(e){}R()}}
+
+const V={
+dash(){const t=today(),f=S.foot.filter(x=>x.t.slice(0,10)===t),inn=f.filter(x=>x.d==="in").length,out=f.filter(x=>x.d==="out").length,bt=S.bills.filter(b=>b.t.slice(0,10)===t),A=alerts(),
+rs=S.products.filter(p=>stock(p)<=p.min);
+return `<h1>Dashboard</h1><p class="sub">Live view of footfall, stock and alerts for your store.</p>
+${S.products.length?"":'<div class="card"><h2>Take a quick tour</h2><p class="mu">The site is empty. Load sample products, bills and footfall to see every feature working.</p>${demoBtn()}</div>'}
+<div class="grid"><div class="stat"><span>People inside now</span><div>${Math.max(0,inn-out)}</div></div><div class="stat"><span>Entries today</span><div>${inn}</div></div><div class="stat"><span>Sales today</span><div>₹${bt.reduce((a,b)=>a+b.total,0)}</div></div><div class="stat"><span>Bills today</span><div>${bt.length}</div></div>
+<div class="stat"><span>Need restock</span><div>${rs.length}</div></div><div class="stat"><span>Expiring soon</span><div>${A.filter(a=>a.id[0]=="e").length}</div></div><div class="stat"><span>Active alerts</span><div>${A.length}</div></div></div>
+<div class="card"><h2>Footfall by hour</h2>${hourChart()}</div>
+<div class="card"><h2>Latest alerts</h2>${A.length?A.slice(0,4).map(a=>`<div class="al ${a.t}">${esc(a.m)}</div>`).join("")+'<button class="b g" style="margin-top:10px" onclick="go(\'alerts\')">View all alerts</button>':'<div class="empty">No alerts. Alerts appear when stock is low, items near expiry, or products stop selling.</div>'}</div>`},
+products(){const ep=S.products.find(x=>x.id===editId),rows=S.products.filter(p=>!pq||(p.name+p.barcode+(p.cat||"")).toLowerCase().includes(pq.toLowerCase())).map(p=>{const st=stock(p),ex=p.batches.filter(b=>b.qty>0&&b.exp).map(b=>b.exp).sort()[0],d=ex?days(ex):null;
+const tag=d!==null&&d<0?'<span class="tag er">Expired</span>':st==0?'<span class="tag er">Out of stock</span>':st<=p.min?'<span class="tag wa">Restock</span>':d!==null&&d<=S.cfg.exp?'<span class="tag wa">Expiring</span>':'<span class="tag ok">In stock</span>';
+return `<tr><td>${esc(p.name)}</td><td>${esc(p.barcode)}</td><td>${esc(p.cat||"")}</td><td>₹${p.price}</td><td>${st}</td><td>${p.min}</td><td>${ex||"-"}</td><td>${tag}</td><td>${mgr()?`<button class="b g" onclick="editP('${p.id}')">Edit</button> <button class="b r" onclick="ask('Delete this product?',()=>delP('${p.id}'))">Delete</button>`:""}</td></tr>`}).join("");
+const opts=S.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+return `<h1>Products and stock</h1><p class="sub">Stock goes down automatically as bills arrive from the billing counter. Everyone in ${esc(AUTH.shop.name)} sees the same data.</p><p class="nf-sync sub"></p><div class="card"><div class="row"><h2 style="margin:0;flex:0 0 auto">All products</h2><input id="pqi" placeholder="Search name, barcode or category" value="${esc(pq)}" onchange="pq=this.value;R()"><button class="b" onclick="scanOpen('product')">Scan Barcode</button></div>
+<div class="row"><input id="psi" autocomplete="off" placeholder="USB barcode scanner or type a barcode here, then press Enter" onkeydown="if(event.key==='Enter')psManual()"><button class="b g" onclick="psManual()">Find product</button></div><div id="ps-res">${psHtml()}</div>${S.products.length?`<div class="tw"><table><tr><th>Name</th><th>Barcode</th><th>Category</th><th>Price</th><th>Stock</th><th>Reorder at</th><th>Next expiry</th><th>Status</th><th></th></tr>${rows}</table></div>`:'<div class="empty">No products yet. Add your first product below.</div>'}</div>
+<div class="card" id="pf"><h2>${ep?"Edit product":"Add product"}</h2><div class="row"><input id="pn" placeholder="Name" value="${ep?esc(ep.name):""}"><input id="pb" placeholder="Barcode (same as billing system)" value="${ep?esc(ep.barcode):""}"><input id="pc" placeholder="Category" value="${ep?esc(ep.cat||""):""}"></div><div class="row"><input id="pp" type="number" min="0" placeholder="Selling price (₹)" value="${ep?ep.price:""}"><input id="pcc" type="number" min="0" placeholder="Purchase price (₹)" value="${ep&&ep.cost?ep.cost:""}"><input id="pm" type="number" min="0" placeholder="Reorder level (e.g. 2)" value="${ep?ep.min:""}"><button class="b" onclick="addProduct()">${ep?"Save changes":"Add product"}</button>${ep?'<button class="b g" onclick="editId=null;R()">Cancel</button>':""}</div></div>
+<div class="card"><h2>Receive stock</h2>${S.products.length?`<div class="row"><select id="rp">${opts}</select><input id="rq" type="number" min="1" placeholder="Quantity"></div><div class="row"><label class="mu">Manufactured <input id="rm" type="date"></label><label class="mu">Expiry <input id="re" type="date"></label><button class="b" onclick="receive()">Receive stock</button></div>`:'<div class="empty">Add a product first.</div>'}</div>
+${mgr()?`<div class="card"><h2>Write off stock</h2>${S.products.length?`<div class="row"><select id="wp">${opts}</select><input id="wq" type="number" min="1" placeholder="Quantity"><select id="wr"><option>Expired</option><option>Damaged</option><option>Other</option></select><button class="b" onclick="writeOff()">Write off</button><button class="b g" onclick="writeOffExpired()">Write off all expired stock</button></div>`:'<div class="empty">Add a product first.</div>'}${S.wo.length?`<div class="tw"><table><tr><th>Time</th><th>Product</th><th>Qty</th><th>Reason</th></tr>${S.wo.slice(-6).reverse().map(w=>`<tr><td>${w.t.slice(0,16).replace("T"," ")}</td><td>${esc(w.name)}</td><td>${w.q}</td><td>${esc(w.r)}</td></tr>`).join("")}</table></div>`:""}</div>`:""}`},
+billing(){const total=cart.reduce((a,c)=>a+c.price*c.q,0),dv=total*disc/100,gv=(total-dv)*S.cfg.gst/100,grand=total-dv+gv,opts=S.products.map(p=>`<option value="${p.id}">${esc(p.name)} (${stock(p)} in stock)</option>`).join("");
+return `<h1>Billing</h1><p class="sub">Scan or search items, then complete the bill. Stock updates immediately. Payments are not tracked here.</p>
+<div class="card"><video id="vd" hidden playsinline muted style="width:100%;max-height:220px;background:#000;border-radius:8px;margin-bottom:8px"></video>
+<div class="row"><input id="bc" placeholder="Scan or type QR / barcode value, then press Enter" onkeydown="if(event.key==='Enter')addBar()"><button class="b" onclick="addBar()">Add item</button><button class="b g" onclick="scan()">Scan with camera</button></div>
+${S.products.length?`<div class="row"><select id="bs">${opts}</select><button class="b g" onclick="addId($('#bs').value)">Add selected</button></div>`:'<div class="empty">No products yet. Add products first.</div>'}</div>
+<div class="card"><h2>Current bill</h2>${cart.length?`<div class="tw"><table><tr><th>Item</th><th>Price</th><th>Qty</th><th>Amount</th><th></th></tr>${cart.map((c,i)=>`<tr><td>${esc(c.name)}</td><td>₹${c.price}</td><td><input type="number" min="1" value="${c.q}" style="width:70px" onchange="setQ(${i},this.value)"></td><td>₹${c.price*c.q}</td><td><button class="b r" onclick="cart.splice(${i},1);R()">Remove</button></td></tr>`).join("")}</table></div>
+<div class="row" style="margin-top:12px"><label class="mu">Discount % <input type="number" min="0" max="100" value="${disc}" style="width:90px" onchange="disc=Math.min(100,Math.max(0,+this.value||0));R()"></label></div><p class="mu">Subtotal ₹${total} · Discount −₹${dv.toFixed(2)} · GST ${S.cfg.gst}% ₹${gv.toFixed(2)}</p>
+<div class="row"><b style="font-size:20px">Total ₹${grand.toFixed(2)}</b><button class="b" onclick="checkout()">Complete bill</button><button class="b g" onclick="cart=[];R()">Clear</button></div>`:'<div class="empty">No items yet. Scan a QR code or barcode to start a bill.</div>'}</div>`},
+bills(){const opts=S.products.map(p=>`<option value="${p.id}">${esc(p.name)} (${stock(p)})</option>`).join("");
+return `<h1>Bills</h1><p class="sub">Every bill made on the Billing page appears here. You can also import bills from another billing system.</p>
+<div class="card"><h2>Import bills from file</h2><p class="mu">Upload the billing system’s CSV export. Columns: bill_no, barcode, quantity, price, time. Repeated bill numbers are skipped.</p>
+<div class="row"><input type="file" accept=".csv,text/csv" onchange="readFile(event)"><button class="b g" onclick="sample()">Download sample CSV</button></div>
+<textarea id="ct" placeholder="Or paste CSV rows here"></textarea><button class="b" onclick="importCsv($('#ct').value)">Import pasted rows</button></div>
+<div class="card"><h2>Test the live feed</h2><p class="mu">Acts like the billing counter sending one bill. In the full version this arrives through <code>POST /api/bills</code>.</p>${S.products.length?`<div class="row"><select id="sp">${opts}</select><input id="sq" type="number" min="1" value="1" style="max-width:100px"><button class="b" onclick="simBill()">Send bill</button></div>`:'<div class="empty">Add products first.</div>'}</div>
+<div class="card"><h2>Received bills</h2>${S.bills.length?`<div class="tw"><table><tr><th>Bill no</th><th>Time</th><th>Source</th><th>Items</th><th>Total</th><th></th></tr>${S.bills.slice(-10).reverse().map(b=>`<tr><td>${esc(b.no)}</td><td>${b.t.slice(0,16).replace("T"," ")}</td><td>${b.src}</td><td>${b.items.map(i=>esc(i.name)+" ×"+i.q).join(", ")}</td><td>₹${b.total}</td><td><button class="b g" onclick="receipt('${b.no}')">Receipt</button> ${mgr()?`<button class="b r" onclick="ask('Cancel this bill and put the items back in stock?',()=>retBill('${b.no}'))">Return</button>`:""}</td></tr>`).join("")}</table></div><div style="margin-top:10px"><button class="b g" onclick="csv('bills')">Export CSV</button></div>${S.rets.length?`<p class="mu">${S.rets.length} bill(s) returned so far, worth ₹${S.rets.reduce((a,r)=>a+r.total,0).toFixed(2)}.</p>`:""}`:'<div class="empty">No bills received yet.</div>'}</div>`},
+footfall(){const f=S.foot,m=f.filter(x=>x.g==="male").length,w=f.filter(x=>x.g==="female").length,n=m+w||1;
+const ev=S.events.map(e=>{const c=f.filter(x=>x.d==="in"&&x.t.slice(0,10)>=e.s&&x.t.slice(0,10)<=e.e).length,nd=Math.round((new Date(e.e)-new Date(e.s))/864e5)+1,all=f.filter(x=>x.d==="in").length,od=new Set(f.map(x=>x.t.slice(0,10))).size-nd,avg=od>0?Math.round((all-c)/od):0;
+return `<tr><td>${esc(e.n)}</td><td>${e.s} to ${e.e}</td><td>${Math.round(c/nd)}</td><td>${avg||"-"}</td></tr>`}).join("");
+return `<h1>Footfall</h1><p class="sub">Entrance camera counts. Only numbers are stored, never face images.</p><div class="card"><h2>Entries by hour</h2>${hourChart()}</div>
+<div class="card"><h2>Male and female</h2>${f.length?`<div class="split"><i style="width:${m/n*100}%;background:var(--ac)"></i></div><p class="mu">Male ${m} · Female ${w} · Not classified ${f.filter(x=>x.g==="unknown").length}</p>`:'<div class="empty">No footfall data yet.</div>'}</div>
+<div class="card"><h2>Festivals and offers</h2>${S.events.length?`<div class="tw"><table><tr><th>Event</th><th>Dates</th><th>Entries per day</th><th>Normal days</th></tr>${ev}</table></div>`:'<div class="empty">No events yet.</div>'}<div class="row" style="margin-top:10px"><input id="en" placeholder="Event name (e.g. Christmas offer)"><input id="es" type="date"><input id="ee" type="date"><button class="b" onclick="addEvent()">Add event</button></div></div>
+<div class="card"><h2>Live camera counter</h2><p class="mu">Uses this device’s camera and counts people moving across the dashed line. Mount it so people entering move toward the bottom of the frame. Only counts are stored, never images. Gender needs the full backend model, so these entries show as not classified.</p><div style="position:relative;max-width:420px"><video id="cv" playsinline muted style="width:100%;border-radius:8px;background:#000;display:block"></video><div style="position:absolute;left:0;right:0;top:50%;border-top:2px dashed #2dd4bf"></div></div><div class="row" style="margin-top:8px"><button class="b" onclick="camToggle()">${camOn?"Stop camera":"Start camera counting"}</button><b id="cc">Session: ${camIn} in · ${camOut} out</b></div></div>
+<div class="card"><h2>Log a reading</h2><p class="mu">The camera does this automatically. Use it to test.</p><div class="row"><select id="fd"><option value="in">Entered</option><option value="out">Left</option></select><select id="fg"><option value="male">Male</option><option value="female">Female</option></select><button class="b" onclick="logFoot()">Log reading</button>${f.length?'<button class="b g" onclick="csv(\'foot\')">Export CSV</button>':""}</div></div>`},
+reports(){const w=dstr(-6),P=S.products.map(p=>({p,s:sold(p,w)})).sort((a,b)=>b.s-a.s),ds=[...Array(7)].map((_,i)=>dstr(i-6)),rev=ds.map(d=>S.bills.filter(b=>b.t.slice(0,10)===d).reduce((a,b)=>a+b.total,0)),mx=Math.max(1,...rev),rs=S.products.filter(p=>stock(p)<=p.min);
+const tbl=a=>`<div class="tw"><table>${a.map(x=>`<tr><td>${esc(x.p.name)}</td><td>${x.s} sold</td></tr>`).join("")}</table></div>`;
+return `<h1>Reports</h1><p class="sub">Last 7 days, built from received bills.</p>
+<div class="card"><h2>Sales per day</h2>${S.bills.length?`<div class="bars">${rev.map(v=>`<i style="height:${v/mx*100}%" title="₹${v}"></i>`).join("")}</div><div class="lab">${ds.map(d=>`<span>${d.slice(5)}</span>`).join("")}</div>`:'<div class="empty">No bills yet.</div>'}</div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"><div class="card"><h2>Top selling</h2>${P.length?tbl(P.slice(0,5)):'<div class="empty">No data.</div>'}</div><div class="card"><h2>Least selling</h2>${P.length?tbl(P.slice(-5).reverse()):'<div class="empty">No data.</div>'}</div></div>
+<div class="card"><h2>Restock list</h2>${rs.length?`<div class="tw"><table><tr><th>Product</th><th>In stock</th><th>Suggested order</th></tr>${rs.map(p=>`<tr><td>${esc(p.name)}</td><td>${stock(p)}</td><td>${Math.max(p.min*3-stock(p),1)}</td></tr>`).join("")}</table></div>`:'<div class="empty">Nothing needs restocking.</div>'}</div>
+<div class="card"><h2>Stock audit</h2><p class="mu">Count the shelf and enter the number. Differences point to missed bills, damage or theft.</p>${S.products.length?`<div class="tw"><table><tr><th>Product</th><th>System stock</th><th>Counted</th><th>Difference</th></tr>${S.products.map(p=>{const c=S.audit[p.id],d=c===undefined||c===""?null:c-stock(p);return `<tr><td>${esc(p.name)}</td><td>${stock(p)}</td><td><input type="number" min="0" style="width:90px" value="${c??""}" onchange="auditSet('${p.id}',this.value)"></td><td>${d===null?"-":d===0?'<span class="ok">Matches</span>':`<span class="er">${d>0?"+":""}${d}</span>`}</td></tr>`}).join("")}</table></div>`:'<div class="empty">No products yet.</div>'}</div>`},
+alerts(){const A=alerts();return `<h1>Alerts</h1><p class="sub">Only the manager sees these. Instruct staff yourself.</p><div class="card">${A.length?A.map(a=>`<div class="al"><span class="${a.t}">${esc(a.m)}</span><button class="b g" onclick="dis('${a.id}')">${a.act}</button></div>`).join(""):'<div class="empty">Nothing needs attention.</div>'}</div>`},
+team(){const T=S.team||{members:[],activity:[],code:""},ad=isAdmin(),roleOpts=(sel)=>["staff","manager","admin"].map(r=>`<option value="${r}" ${r===sel?"selected":""}>${ROLE_LABEL[r]}</option>`).join(""),leg=ad&&legacyData();
+return `<h1>Team and settings</h1><p class="sub">Manage who can use ${esc(AUTH.shop.name)} and the alert rules.</p>
+<div class="card"><h2>Shop code</h2><p class="mu">Anyone who registers with "Join a shop with a code" and this code sees this shop's products, stock and bills. New people start as Staff. ${ad?"Change the code if it leaks.":""}</p><div class="row"><b style="font-size:24px;letter-spacing:3px">${esc(T.code)}</b><button class="b g" onclick="copyCode()">Copy</button>${ad?'<button class="b r" onclick="ask(\'Make a new shop code? The old code stops working. People already in the shop are not affected.\',regenCode)">New code</button>':""}</div></div>
+<div class="card"><h2>Members (${T.members.length})</h2><p class="mu">Admin: everything, including roles. Manager: dashboard, alerts, reports, stock write-off, returns, rules, adds and removes Staff. Staff: products, billing and bills.</p>${T.members.length?`<div class="tw"><table><tr><th>Email</th><th>Role</th><th>Joined</th><th></th></tr>${T.members.map(m=>`<tr><td>${esc(m.email)}${m.email===AUTH.email?' <span class="mu">(you)</span>':""}</td><td>${ad?`<select onchange="setRole(${m.id},this.value)">${roleOpts(m.role)}</select>`:esc(ROLE_LABEL[m.role]||m.role)}</td><td>${esc(m.joined.slice(0,10))}</td><td>${ad||m.role==="staff"?`<button class="b r" onclick="ask('Remove this person from the shop?',()=>rmMember(${m.id}))">Remove</button>`:""}</td></tr>`).join("")}</table></div>`:""}
+<div class="row" style="margin-top:10px"><input id="se" type="email" placeholder="Email"><input id="sw" type="password" placeholder="Temporary password (8+ characters)"><select id="sr">${ad?roleOpts("staff"):'<option value="staff">Staff</option>'}</select><button class="b" onclick="addMember()">Register member</button></div></div>
+<div class="card"><h2>Alert rules</h2><div class="row"><label class="mu">Expiry warning (days) <input id="t1" type="number" value="${S.cfg.exp}"></label><label class="mu">No-sale days <input id="t2" type="number" value="${S.cfg.nosale}"></label><label class="mu">Queue limit <input id="t3" type="number" value="${S.cfg.queue}"></label><label class="mu">GST % <input id="t4" type="number" value="${S.cfg.gst}"></label><button class="b" onclick="saveRules()">Save rules</button></div>
+<div class="row"><label class="mu">Customers in billing queue <input id="qn" type="number" min="0" value="${S.queue}"></label><button class="b g" onclick="saveQueue()">Update queue</button></div></div>
+${ad?`<div class="card"><h2>Data</h2><div class="row"><button class="b" onclick="ask('Replace this shop\\'s data with sample data?',loadDemo)">Load demo data</button><button class="b r" onclick="ask('Delete all products, bills and footfall of this shop?',clearAll)">Clear all data</button>${leg?'<button class="b g" onclick="ask(\'Import the data saved in this browser by the old version into this shop?\',importLegacy)">Import data saved in this browser</button>':""}</div><p class="mu">Data is stored in the shared Django database, so everyone in this shop sees it on any device.</p></div>`:""}
+<div class="card"><h2>Recent activity</h2>${T.activity.length?`<div class="tw nf-scroll"><table>${T.activity.map(a=>`<tr><td>${esc(a.t.slice(0,16).replace("T"," "))}</td><td>${esc(a.u)}</td><td>${esc(a.d)}</td></tr>`).join("")}</table></div>`:'<div class="empty">Nothing yet.</div>'}</div>`}};
+function hourChart(){const c=Array(24).fill(0);S.foot.filter(x=>x.d==="in").forEach(x=>c[new Date(x.t).getHours()]++);const mx=Math.max(1,...c);
+if(!S.foot.length)return '<div class="empty">No footfall data yet.</div>';
+return `<div class="bars">${c.map((v,h)=>`<i style="height:${v/mx*100}%" title="${h}:00 · ${v}"></i>`).join("")}</div><div class="lab">${c.map((v,h)=>`<span>${h%3?"":h}</span>`).join("")}</div>`}
+async function addProduct(){const n=$("#pn").value.trim(),b=$("#pb").value.trim();if(!n||!b)return toast("Enter a name and barcode.");
+const id=editId,body={name:n,barcode:b,cat:$("#pc").value.trim(),price:+$("#pp").value||0,cost:+$("#pcc").value||0,min:+$("#pm").value||0};
+const r=await mut(()=>id?call(`/api/products/${encodeURIComponent(id)}/`,"PUT",body):call("/api/products/","POST",body),id?"Product updated":"Product added");if(r){editId=null;R()}}
+async function receive(){const q=+$("#rq").value;if(q<1)return toast("Enter a quantity.");const p=S.products.find(x=>x.id===$("#rp").value);if(!p)return toast("Add a product first.");
+const r=await mut(()=>call("/api/stock/receive/","POST",{product:p.id,qty:q,mfg:$("#rm").value,exp:$("#re").value}),`Received ${q} of ${p.name}`);if(r)R()}
+let cart=[],stream=null,disc=0,editId=null,pq="",askFn=null;
+function ask(m,f){askFn=f;const d=$("#dlg");d.hidden=false;d.innerHTML=`<div class="mb"><p>${esc(m)}</p><div class="row"><button class="b r" onclick="askYes()">Yes, continue</button><button class="b g" onclick="closeDlg()">Cancel</button></div></div>`}
+function askYes(){const f=askFn;closeDlg();f&&f()}
+function closeDlg(){const d=$("#dlg");d.hidden=true;d.innerHTML="";if(SYNC.pending){SYNC.pending=false;softRender(["products","bills","foot","misc","team"])}}
+function receipt(no){const b=S.bills.find(x=>x.no===no);if(!b)return;const sub=b.sub??b.total,d=$("#dlg");d.hidden=false;
+d.innerHTML=`<div class="mb"><h2>SmartMart</h2><p class="mu">Bill ${esc(b.no)} · ${b.t.slice(0,16).replace("T"," ")}</p><div class="tw"><table>${b.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.q} × ₹${i.price}</td><td>₹${i.q*i.price}</td></tr>`).join("")}</table></div><p>Subtotal ₹${sub}${b.disc?` · Discount −₹${b.disc}`:""}${b.gst?` · GST ₹${b.gst}`:""}</p><h2>Total ₹${b.total}</h2><div class="row np"><button class="b" onclick="window.print()">Print</button><button class="b g" onclick="closeDlg()">Close</button></div></div>`}
+async function retBill(no){const r=await mut(()=>call(`/api/bills/${encodeURIComponent(no)}/return/`,"POST",{}),`Bill ${no} cancelled. Items are back in stock.`);if(r)R()}
+function editP(id){editId=id;R();const f=$("#pf");f&&f.scrollIntoView()}
+async function delP(id){const r=await mut(()=>call(`/api/products/${encodeURIComponent(id)}/`,"DELETE"),"Product deleted");if(r){if(editId===id)editId=null;R()}}
+async function writeOff(){const p=S.products.find(x=>x.id===$("#wp").value),q=+$("#wq").value,r=$("#wr").value;if(!p||q<1)return toast("Enter a quantity.");
+const x=await mut(()=>call("/api/stock/writeoff/","POST",{product:p.id,qty:q,reason:r}),o=>`Wrote off ${o.units} of ${p.name}.`);if(x)R()}
+async function writeOffExpired(){const x=await mut(()=>call("/api/stock/writeoff/","POST",{expired_all:true}),o=>o.units?`Wrote off ${o.units} expired units.`:"No expired stock found.");if(x)R()}
+let cam=null,camOn=false,camIn=0,camOut=0,camT=null,prev=null,lastY=null,cool=0,still=0;const cvs=document.createElement("canvas");cvs.width=64;cvs.height=48;const cx=cvs.getContext("2d",{willReadFrequently:true});
+function camAttach(){const v=$("#cv");if(v&&cam){v.srcObject=cam;v.play().catch(()=>{})}}
+async function camToggle(){if(camOn){camStop();return R()}try{cam=await navigator.mediaDevices.getUserMedia({video:true})}catch(e){return toast("Camera is not available or permission was denied.")}camOn=true;prev=null;lastY=null;R();camT=setInterval(camTick,150)}
+function camStop(){clearInterval(camT);if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}camOn=false}
+function camTick(){const v=$("#cv");if(!v||v.readyState<2)return;cx.drawImage(v,0,0,64,48);const d=cx.getImageData(0,0,64,48).data,g=[];for(let i=0;i<d.length;i+=4)g.push((d[i]+d[i+1]+d[i+2])/3);
+if(prev){let n=0,sy=0;for(let i=0;i<g.length;i++)if(Math.abs(g[i]-prev[i])>28){n++;sy+=Math.floor(i/64)}const now=Date.now();
+if(n>90){const y=sy/n;still=0;if(lastY!==null&&now>cool){if(lastY<24&&y>=24)camEv("in");else if(lastY>24&&y<=24)camEv("out")}lastY=y}else if(++still>8)lastY=null}prev=g}
+function camEv(dir){cool=Date.now()+1500;dir==="in"?camIn++:camOut++;const fe={t:new Date().toISOString(),d:dir,g:"unknown"};S.foot.push(fe);FQ.push(fe);footFlush();const e=$("#cc");if(e)e.textContent=`Session: ${camIn} in · ${camOut} out`}
+function addId(id){const p=S.products.find(x=>x.id===id);if(!p)return toast("Add a product first.");const c=cart.find(x=>x.id===id),have=stock(p);if((c?c.q:0)+1>have)return toast(`Only ${have} in stock.`);c?c.q++:cart.push({id,bc:p.barcode,name:p.name,price:p.price,q:1});R();const i=$("#bc");i&&i.focus()}
+function addBar(){const b=$("#bc").value.trim(),p=S.products.find(x=>x.barcode===b||(b&&scZ(x.barcode)===scZ(b)));if(!p)return toast("No product with that barcode.");addId(p.id)}
+function setQ(i,v){const c=cart[i],p=S.products.find(x=>x.id===c.id),q=Math.max(1,parseInt(v)||1),m=Math.min(p?stock(p):1/0,c.ds??1/0);c.q=Math.min(q,m);if(q>m)toast(`Only ${m} in stock.`);R()}
+let saleNonce=uid();
+const saleRef=()=>{const s=JSON.stringify([cart.map(c=>[c.id,c.q]),disc]);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return saleNonce+"-"+h};
+async function checkout(){if(!cart.length)return;if(cart.some(c=>c.demo))return toast("Remove the DEMO items first. They are scanner test products that are not in your Products list, so a real bill cannot include them.");
+const body={items:cart.map(c=>({id:c.id,q:c.q})),disc,customer:custName.trim(),phone:custPh.trim(),payment_method:payM,received:payM==="Cash"?+payRecv||0:0,client_ref:saleRef()};
+try{const r=await call("/api/bills/","POST",body);lastSale=r.bill_no;custName=custPh=payRecv="";payM="Cash";cart=[];disc=0;saleNonce=uid();await pollFresh();toast(`Bill ${r.bill_no} completed. Stock updated.`);R();receipt(r.bill_no)}catch(e){failed(e)}}
+async function scan(){if(!("BarcodeDetector" in window))return toast("Camera scanning is not supported in this browser. Type the barcode instead.");
+try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});const v=$("#vd");v.srcObject=stream;v.hidden=false;await v.play();
+const det=new BarcodeDetector(),tick=async()=>{if(!stream)return;try{const r=await det.detect(v);if(r.length){const p=S.products.find(x=>x.barcode===r[0].rawValue);stopScan();if(p)addId(p.id);else{toast("Unknown barcode.");R()}return}}catch(e){}setTimeout(tick,400)};tick()}catch(e){toast("Camera permission was denied.")}}
+function stopScan(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+async function logFoot(){const r=await mut(()=>call("/api/foot/","POST",{entries:[{t:new Date().toISOString(),d:$("#fd").value,g:$("#fg").value}]}));if(r)R()}
+async function addEvent(){const n=$("#en").value.trim(),s=$("#es").value,e=$("#ee").value;if(!n||!s||!e)return toast("Enter a name and both dates.");const r=await mut(()=>call("/api/events/","POST",{name:n,start:s,end:e}));if(r)R()}
+async function addMember(){const e=$("#se").value.trim().toLowerCase(),p=$("#sw").value,role=($("#sr")||{}).value||"staff";if(!emailOk(e)||p.length<8)return toast("Enter a valid email and a password of 8+ characters.");
+const r=await mut(()=>call("/api/team/members/","POST",{email:e,password:p,role}),"Member registered");if(r)R()}
+async function setRole(id,role){const r=await mut(()=>call(`/api/team/members/${id}/`,"PATCH",{role}),"Role changed");R()}
+async function rmMember(id){const r=await mut(()=>call(`/api/team/members/${id}/`,"DELETE"),"Member removed");R()}
+async function regenCode(){const r=await mut(()=>call("/api/team/regenerate-code/","POST",{}),"New shop code created");R()}
+function copyCode(){const c=(S.team||{}).code||"";try{navigator.clipboard.writeText(c);toast("Shop code copied")}catch(e){toast(c)}}
+async function saveRules(){const cfg={exp:+$("#t1").value||15,nosale:+$("#t2").value||14,queue:+$("#t3").value||8,gst:+$("#t4").value||0};const r=await mut(()=>call("/api/settings/","PUT",{cfg}),"Saved");if(r)R()}
+async function saveQueue(){const r=await mut(()=>call("/api/settings/","PUT",{queue:+$("#qn").value||0}));if(r)R()}
+async function auditSet(id,v){const r=await mut(()=>call("/api/audit/","PUT",{product:id,count:v===""?null:+v}));R()}
+async function dis(id){const r=await mut(()=>call("/api/alerts/dismiss/","POST",{id}));if(r)R()}
+function go(v){stopScan();camStop();view=v;R()}
+function R(){if(!AUTH){try{scanClose()}catch(e){}return authView()}if(!AUTH.shop)return setupView();
+const want=sc.mode==="product"?"products":"billing";if(view!==want)scanClose();
+const ad=mgr(),n=ad?alerts().length:0,items=ad?[["dash","Dashboard"],["products","Products"],["billing","Billing"],["bills","Bills"],["footfall","Footfall"],["reports","Reports"],["stockai","Stock AI"],["downloads","Downloads"],["alerts","Alerts"+(n?" ("+n+")":"")],["team","Team"]]:[["products","Products"],["billing","Billing"],["bills","Bills"]];
+if(!items.some(i=>i[0]===view))view=items[0][0];
+$("#app").innerHTML=`<aside><b>SmartMart Control</b><small title="${esc(AUTH.email)}">${ROLE_LABEL[AUTH.role]||""} · ${esc(AUTH.shop.name)}</small>${items.map(i=>`<button data-v="${i[0]}" class="${i[0]===view?"on":""}" onclick="go('${i[0]}')">${i[1]}</button>`).join("")}<span class="sp"></span><small class="nf-live" id="live"></small><button onclick="logout()">Log out</button></aside><main>${V[view]()}</main>`;if(camOn)camAttach();liveBadge();if(typeof nfAfter==="function")nfAfter()}
+boot();
+R();
+</script>
+<script>
+/* =====================================================================
+   SMART MART 360 UPGRADE - all NEW code. Existing code above is unchanged except:
+   save() now also calls syncSoon(), bill lines store the purchase price, the product form has a
+   purchase-price field, menu items were added, and loadDemo() no longer logs you out.
+   Features: Stock AI and Downloads
+   They talk to the Django backend (same address as this page) through /api/...
+   ===================================================================== */
+const nfOnline=location.protocol!=="file:";
+const NF={pred:{lead:3,cover:7,filter:"all",data:null,open:new Set()},
+ r:{kind:"stock",from:"",to:"",q:"",data:null},flow:{days:30},
+};
+const nfDate=o=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const nfInr=n=>n==null?"-":"₹"+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const nfNum=n=>n==null?"-":Number(n).toLocaleString("en-IN");
+async function nfReq(path,opt){let r;try{r=await fetch(path,Object.assign({credentials:"same-origin"},opt))}catch(e){throw new Error("Cannot reach the Django server. Start it with:  python manage.py runserver")}
+ if(!r.ok){let m="Server error "+r.status;try{const j=await r.json();m=j.detail||m}catch(e){}if(r.status===401&&AUTH){resetLocal();R()}throw new Error(m)}return r}
+const nfJson=async(p,o)=>(await nfReq(p,o)).json();
+const nfNoServer=t=>`<h1>${t}</h1><div class="card nf-warn"><h2>Open the app through the Django server</h2><p class="mu">This page needs the backend. You opened the file directly (file://). Start the server (see README.txt) and open <b>http://localhost:8000</b> instead.</p></div>`;
+
+/* ---------- sync status text (the live sync itself is in the first script: pollNow / startPolling) ---------- */
+function nfStatus(){const t=SYNC.err?"⚠ Not connected to the server: "+SYNC.err:SYNC.last?"✓ Live: everyone in this shop shares this data (updated "+SYNC.last.toLocaleTimeString()+")":"Connecting to the server…";
+ document.querySelectorAll(".nf-sync").forEach(e=>{e.textContent=t;e.className="nf-sync sub "+(SYNC.err?"er":"")})}
+function nfAfter(){if(!nfOnline||!mgr())return;if(view==="stockai"){nfFlow();nfPredLoad()}else if(view==="downloads")nfRepInit();nfStatus()}
+
+const nfTag=(t,c)=>`<span class="tag ${c}">${esc(t)}</span>`;
+const nfErr=(m,retry)=>`<div class="card nf-warn"><b>Something went wrong.</b><p class="mu">${esc(m)}</p><button class="b" onclick="${retry}">Try again</button></div>`;
+
+/* =====================================================================
+   FEATURE 1 - AI-BASED STOCK PREDICTION  (calculation runs in Django: core/prediction.py)
+   ===================================================================== */
+V.stockai=()=>!nfOnline?nfNoServer("Stock AI"):`<h1>Stock prediction</h1><p class="sub">Forecasts from your saved bills, stock history and expiry dates. Nothing is random: the same data always gives the same answer.</p><p class="nf-sync sub"></p>
+<div class="card"><div class="row"><h2 style="margin:0">Sold, restocked and remaining</h2><select onchange="NF.flow.days=+this.value;nfFlow()">${[[1,"Today"],[7,"Last 7 days"],[30,"Last 30 days"],[3650,"All time"]].map(o=>`<option value="${o[0]}" ${NF.flow.days===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div><div id="nf-flow" class="mu">Loading…</div></div>
+<div class="card"><div class="row"><label class="mu">Order lead time (days) <input id="pl" type="number" min="1" max="60" value="${NF.pred.lead}" style="width:90px"></label>
+<label class="mu">Days one order should cover <input id="pc" type="number" min="1" max="90" value="${NF.pred.cover}" style="width:90px"></label><button class="b" onclick="nfPredLoad()">Recalculate</button></div>
+<p class="nf-hint">Lead time = days between placing an order and receiving the goods. These two numbers change the reorder point and the recommended quantity.</p></div>
+<div id="nf-body"><div class="empty">Calculating…</div></div>`;
+async function nfPredLoad(){if(view!=="stockai"||!nfOnline)return;const P=NF.pred;
+ P.lead=Math.max(1,Math.min(60,+($("#pl")||{}).value||P.lead));P.cover=Math.max(1,Math.min(90,+($("#pc")||{}).value||P.cover));
+ const b=$("#nf-body");if(b)b.innerHTML='<div class="empty">Calculating from your sales history…</div>';
+ try{const d=await nfJson(`/api/predictions/?lead_time=${P.lead}&cover_days=${P.cover}`);P.data=d;if(view==="stockai")nfPredDraw()}
+ catch(e){const b2=$("#nf-body");if(view==="stockai"&&b2)b2.innerHTML=nfErr(e.message,"nfPredLoad()")}nfStatus()}
+async function nfFlow(){try{const d=await nfJson(`/api/stock-flow/?from=${nfDate(1-NF.flow.days)}&to=${nfDate(0)}`),b=$("#nf-flow");if(!b)return;const t=d.totals;
+ b.innerHTML=d.rows.length?`<div class="grid"><div class="stat"><span>Units sold</span><div>${t.sold}</div></div><div class="stat"><span>Units restocked</span><div>${t.restocked}</div></div><div class="stat"><span>Units remaining</span><div>${t.remaining}</div></div></div><div class="tw nf-scroll"><table><tr><th>Product</th><th>Sold</th><th>Restocked</th><th>Written off</th><th>Remaining</th></tr>${d.rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.sold}</td><td>${r.restocked}</td><td>${r.written_off}</td><td><b>${r.remaining}</b></td></tr>`).join("")}</table></div>`:"No products yet."}
+ catch(e){const b=$("#nf-flow");if(b)b.textContent=e.message}}
+const NF_ST={out_of_stock:["Out of stock","er"],critical:["Critical","er"],reorder:["Order now","wa"],low_soon:["Low soon","wa"],ok:["OK","ok"],no_sales:["No sales","mu"],no_data:["No data","mu"]};
+const NF_CL={fast:["Fast","ok"],medium:["Medium","mu"],slow:["Slow","wa"],no_sales:["No sales","er"]};
+function nfPredPass(x,f){const P=NF.pred.data.parameters;return f==="all"||(f==="reorder"&&["out_of_stock","critical","reorder"].includes(x.status))||(f==="low"&&x.days_of_cover!=null&&x.days_of_cover<=P.lead_time_days+P.cover_days)||(f==="fast"&&x.classification==="fast")||(f==="slow"&&x.classification==="slow")||(f==="nosales"&&x.status==="no_sales")||(f==="over"&&x.overstock)}
+function nfPredDraw(){const d=NF.pred.data,b=$("#nf-body");if(!b||!d)return;const s=d.summary,P=d.products;
+ if(!P.length){b.innerHTML='<div class="empty">No products yet. Add products and bills first, or use Team &gt; Load demo data.</div>';return}
+ if(!d.history.days){b.innerHTML='<div class="card"><h2>No sales history yet</h2><p class="mu">Predictions need saved bills. Make bills on the Billing page, import them on the Bills page, or load demo data from Team.</p></div>';return}
+ const low=P.filter(x=>["out_of_stock","critical","reorder","low_soon"].includes(x.status)),f=NF.pred.filter,
+  chips=[["all","All"],["reorder","Order now"],["low","Low soon"],["fast","Fast moving"],["slow","Slow moving"],["nosales","No sales"],["over","Overstocked"]].map(c=>`<button class="b ${c[0]===f?"":"g"}" onclick="NF.pred.filter='${c[0]}';nfPredDraw()">${c[1]} (${P.filter(x=>nfPredPass(x,c[0])).length})</button>`).join(" "),
+  rows=P.filter(x=>nfPredPass(x,f)).map(x=>{const st=NF_ST[x.status]||["-","mu"],cl=NF_CL[x.classification]||["-","mu"],open=NF.pred.open.has(x.id);
+  return `<tr><td>${esc(x.name)}<div class="mu" style="font-size:12px">${esc(x.category||"")}</div></td><td>${nfTag(cl[0],cl[1])}</td><td>${x.stock}${x.expiry_risk_units?`<div class="er" style="font-size:12px">${x.expiry_risk_units} will expire</div>`:""}</td><td>${x.forecast_daily}</td>
+  <td>${x.days_of_cover==null?"-":x.days_of_cover}${x.stockout_date?`<div class="mu" style="font-size:12px">${x.stockout_date}</div>`:""}</td><td>${x.reorder_point}</td><td><b>${x.recommended_qty||"-"}</b></td><td>${nfTag(st[0],st[1])}${x.overstock?" "+nfTag("Overstocked","wa"):""}</td>
+  <td><button class="b g" onclick="nfWhy('${x.id}')">${open?"Hide":"Why?"}</button></td></tr>
+  <tr class="nf-why" ${open?"":"hidden"} id="why-${x.id}"><td colspan="9"><b>How this was calculated</b> · confidence ${esc(x.confidence)}<ul>${x.explanation.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></td></tr>`}).join("");
+ b.innerHTML=`<p class="sub">Based on ${d.history.days} day(s) of sales (${d.history.start} to ${d.history.end}). ${esc(d.history.note||"")}${d.history.days<14?' <b class="wa">Less than 2 weeks of data: treat these numbers as a guide.</b>':""}</p>
+<div class="grid"><div class="stat"><span>Products analysed</span><div>${s.products}</div></div><div class="stat"><span>Fast moving</span><div>${s.fast}</div></div><div class="stat"><span>Slow / no sales</span><div>${s.slow+s.no_sales}</div></div><div class="stat"><span>Order now</span><div>${s.reorder_now}</div></div><div class="stat"><span>Low stock soon</span><div>${s.low_soon}</div></div><div class="stat"><span>Units to order</span><div>${s.total_recommended_units}</div></div></div>
+<div class="card"><h2>Low-stock predictions</h2>${low.length?low.map(x=>{const st=NF_ST[x.status];return `<div class="al"><span class="${st[1]}"><b>${esc(x.name)}</b>: ${x.status==="out_of_stock"?"is out of stock.":`${x.stock} left, runs out in about ${x.days_of_cover} days (${x.stockout_date}).`} ${x.recommended_qty?`Order ${x.recommended_qty} units now.`:x.order_in_days!=null?`Order in about ${x.order_in_days} days.`:""}</span>${nfTag(st[0],st[1])}</div>`}).join(""):'<div class="empty">No product is predicted to run low within the lead time and cover period.</div>'}</div>
+<div class="card"><h2>All products</h2><div class="row">${chips}</div><p class="nf-hint" style="margin:0 0 8px"><b>Critical</b> = stock runs out before a new order could arrive. <b>Order now</b> = stock is at or below the reorder point. <b>Low soon</b> = will run low within the lead time plus cover days.</p><div class="tw"><table><tr><th>Product</th><th>Movement</th><th>In stock</th><th>Forecast / day</th><th>Days left</th><th>Reorder at</th><th>Order qty</th><th>Status</th><th></th></tr>${rows||'<tr><td colspan="9" class="mu">Nothing matches this filter.</td></tr>'}</table></div></div>
+<div class="card"><h2>How the prediction works</h2><ol style="margin:0;padding-left:20px">${d.logic.map(t=>`<li style="margin:6px 0">${esc(t)}</li>`).join("")}</ol></div>`}
+function nfWhy(id){const o=NF.pred.open;o.has(id)?o.delete(id):o.add(id);nfPredDraw()}
+
+/* =====================================================================
+   FEATURE 3 - PDF AND EXCEL REPORTS  (built in Django: core/reports.py, same data for preview, PDF and Excel)
+   ===================================================================== */
+const NF_KINDS={stock:["Stock (Excel)","Sold, restocked and remaining for every product."],restock:["Restock (Excel)","What was restocked, and what needs restocking now."],bills:["Daily bills (Excel)","Every bill, one Excel sheet per day."],sales:["Sales report","Revenue, quantity and bills - by product, day and bill."],profit:["Profit report","Revenue minus purchase price - by product, category and day."],inventory:["Inventory report","Stock balance, stock value, expiry and what sold."],footfall:["Customer footfall report","Customers in/out by day, time of day and hour."]};
+V.downloads=()=>{if(!nfOnline)return nfNoServer("Downloads");const r=NF.r;if(!r.from){r.from=nfDate(-29);r.to=nfDate(0)}
+ return `<h1>Reports and downloads</h1><p class="sub">Choose a report and dates, preview it here, then download it as PDF or Excel. Everything comes from the saved database.</p><p class="nf-sync sub"></p>
+<div class="nf-tabs">${Object.keys(NF_KINDS).map(k=>`<button class="b ${r.kind===k?"":"g"}" onclick="nfRepKind('${k}')">${NF_KINDS[k][0]}</button>`).join("")}</div>
+<div class="card"><p class="mu" style="margin-top:0">${NF_KINDS[r.kind][1]}</p>
+<div class="row"><label class="mu">From <input id="rf" type="date" value="${r.from}"></label><label class="mu">To <input id="rt" type="date" value="${r.to}"></label>
+${r.kind!=="footfall"?`<input id="rq" placeholder="Filter by product or category (optional)" value="${esc(r.q)}">`:""}</div>
+<div class="row"><button class="b g" onclick="nfPreset(0,0)">Today</button><button class="b g" onclick="nfPreset(-6,0)">Last 7 days</button><button class="b g" onclick="nfPreset(-29,0)">Last 30 days</button><button class="b g" onclick="nfPreset('m',0)">This month</button><button class="b g" onclick="nfPreset('lm',0)">Last month</button></div>
+<div class="row"><button class="b" onclick="nfRepPreview()">Preview</button>${["stock","restock","bills"].includes(r.kind)?"":`<button class="b" id="dl-pdf" onclick="nfRepDownload('pdf')">Download PDF</button>`}<button class="b" id="dl-xlsx" onclick="nfRepDownload('xlsx')">Download Excel</button></div></div>
+<div id="nf-body"><div class="empty">Loading preview…</div></div>`};
+function nfRepRead(){const r=NF.r,g=id=>$(id);if(g("#rf")){r.from=g("#rf").value;r.to=g("#rt").value}if(g("#rq"))r.q=g("#rq").value.trim();}
+function nfRepKind(k){nfRepRead();NF.r.kind=k;NF.r.data=null;R()}
+function nfPreset(a,b){const r=NF.r,d=new Date();let f,t;
+ if(a==="m"){f=new Date(d.getFullYear(),d.getMonth(),1);t=d}else if(a==="lm"){f=new Date(d.getFullYear(),d.getMonth()-1,1);t=new Date(d.getFullYear(),d.getMonth(),0)}else{f=null}
+ const iso=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+ r.from=f?iso(f):nfDate(a);r.to=f?iso(t):nfDate(b);$("#rf").value=r.from;$("#rt").value=r.to;nfRepPreview()}
+function nfRepUrl(fmt){const r=NF.r,q=new URLSearchParams({from:r.from,to:r.to,format:fmt});if(r.kind!=="footfall"&&r.q)q.set("q",r.q);return `/api/reports/${r.kind}/?`+q}
+function nfRepInit(){if(NF.r.data)nfRepDraw();else nfRepPreview()}
+async function nfRepPreview(){if(view!=="downloads")return;nfRepRead();const b=$("#nf-body");if(b)b.innerHTML='<div class="empty">Building report…</div>';
+ try{NF.r.data=await nfJson(nfRepUrl("json"));if(view==="downloads")nfRepDraw()}catch(e){const b2=$("#nf-body");if(view==="downloads"&&b2)b2.innerHTML=nfErr(e.message,"nfRepPreview()")}nfStatus()}
+function nfCell(v,t){if(v==null||v==="")return"-";return t==="money"?nfInr(v):t==="int"?nfNum(v):t==="pct"?Number(v).toFixed(1)+"%":t==="num"?Number(v).toLocaleString("en-IN",{maximumFractionDigits:1}):esc(v)}
+function nfRepDraw(){const d=NF.r.data,b=$("#nf-body");if(!b||!d)return;
+ b.innerHTML=`<div class="card"><h2>${esc(d.title)}</h2><p class="mu">${esc(d.subtitle)} · generated ${esc(d.generated)}</p><div class="grid">${d.summary.map(s=>`<div class="stat"><span>${esc(s.label)}</span><div style="font-size:${s.type==="text"?15:22}px">${s.type==="text"?esc(s.value):nfCell(s.value,s.type)}</div></div>`).join("")}</div>${d.notes.map(n=>`<p class="wa" style="margin:4px 0">Note: ${esc(n)}</p>`).join("")}</div>`+
+ d.sheets.map(sh=>{const rows=sh.rows.slice(0,200);return `<div class="card"><h2>${esc(sh.name)} <span class="mu" style="font-weight:400">(${sh.rows.length} row${sh.rows.length===1?"":"s"})</span></h2>${sh.rows.length?`<div class="tw nf-scroll"><table><tr>${sh.columns.map(c=>`<th>${esc(c.label)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${sh.columns.map(c=>`<td>${nfCell(r[c.key],c.type)}</td>`).join("")}</tr>`).join("")}${sh.totals?`<tr style="font-weight:700">${sh.columns.map(c=>`<td>${nfCell(sh.totals[c.key],c.type)}</td>`).join("")}</tr>`:""}</table></div>${sh.rows.length>200?'<p class="nf-hint">Showing the first 200 rows. The downloaded files contain every row.</p>':""}`:'<div class="empty">No data for these dates.</div>'}</div>`}).join("")}
+async function nfRepDownload(fmt){nfRepRead();const r=NF.r;if(!r.from||!r.to)return toast("Pick both dates.");const btn=$("#dl-"+fmt);if(btn)btn.disabled=true;toast("Preparing "+(fmt==="pdf"?"PDF":"Excel")+" file…");
+ try{const res=await nfReq(nfRepUrl(fmt)),blob=await res.blob(),m=/filename="([^"]+)"/.exec(res.headers.get("Content-Disposition")||""),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=m?m[1]:`SmartMart_${r.kind}_report.${fmt}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast("Downloaded "+a.download)}
+ catch(e){toast("Download failed: "+e.message)}finally{if(btn)btn.disabled=false}}
+</script>
+<script>
+/* =====================================================================
+   SCAN WITH CAMERA (frontend only). html5-qrcode from a CDN reads the barcode.
+   Products are looked up in this app's own product list (S.products). Nothing is invented.
+   ===================================================================== */
+const SC_LIBS=["/static/core/html5-qrcode.min.js","https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"];   /* own copy first, CDN only as a fallback */
+const sc={mode:"bill",inst:null,open:false,running:false,cams:[],ci:-1,r:null,last:"",seen:0,tip:null};
+const scZ=x=>String(x).trim().replace(/^0+/,"").toLowerCase();
+const scSt=t=>{const e=$("#sm-st");if(e)e.textContent=t};
+const scBtn=()=>{const g=$("#sm-go"),w=$("#sm-sw");if(g)g.textContent=sc.running?"Stop Camera":"Start Camera";if(w)w.hidden=sc.cams.length<2};
+async function scLoad(){if(window.Html5Qrcode)return;let err;for(const src of SC_LIBS){try{await new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error("lib"))};document.head.appendChild(s)});if(window.Html5Qrcode)return}catch(e){err=e}}throw err||new Error("lib")}
+async function scanOpen(mode){const m=mode==='product'?'product':'bill';if(sc.open){if(sc.mode===m)return;await scanClose()}sc.mode=m;const d=document.getElementById("scanner")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"scanner"}));
+ sc.open=true;document.body.classList.add("sc-open");sc.r=null;sc.last="";sc.cams=[];sc.ci=-1;d.hidden=false;
+ d.innerHTML=`<div class="sc-box"><div class="row"><h2 style="margin:0;flex:1">${m==="product"?"Scan product barcode":"Scan with camera"}</h2><button class="b r" onclick="scanClose()">Close</button></div>
+<div id="sm-reader"></div>
+<div class="row"><button class="b" id="sm-go" onclick="scanToggle()">Start Camera</button><button class="b g" id="sm-sw" onclick="scanSwitch()" hidden>Switch Camera</button></div>
+<p id="sm-st" class="mu" aria-live="polite"></p>
+<div class="row"><input id="sm-in" placeholder="Enter QR content or barcode manually" onkeydown="if(event.key==='Enter')scanManual()"><button class="b" onclick="scanManual()">Find</button></div>
+<div id="sm-res">${m==="product"?psHtml():""}</div></div>`;scanStart()}
+async function scanStart(id){await scanStop();if(!sc.open)return;
+ if(location.protocol==="file:"||!window.isSecureContext)return scSt("The camera needs http://localhost or https. Open the app through the server, not by double-clicking the file. You can still type a barcode below.");
+ scSt("Requesting camera permission…");
+ try{await scLoad()}catch(e){return scSt("Could not load the scanner library. Check your internet connection and reopen the scanner, or type the barcode below.")}
+ try{const F=Html5QrcodeSupportedFormats,vc={width:{ideal:1280},height:{ideal:720},advanced:[{focusMode:"continuous"}]};if(id)vc.deviceId={exact:id};else vc.facingMode="environment";
+  sc.inst=new Html5Qrcode("sm-reader",{verbose:false,useBarCodeDetectorIfSupported:true,formatsToSupport:[F.QR_CODE,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.ITF]});
+  await sc.inst.start(id||{facingMode:"environment"},{fps:15,qrbox:(w,h)=>({width:Math.floor(Math.min(w*.92,440)),height:Math.floor(Math.min(h*.6,220))}),videoConstraints:vc},scanHit,()=>{});
+  if(!sc.open)return scanStop();sc.running=true;
+  try{sc.cams=await Html5Qrcode.getCameras()}catch(e){sc.cams=[]}
+  try{const cur=sc.inst.getRunningTrackSettings().deviceId;sc.ci=Math.max(0,sc.cams.findIndex(c=>c.id===cur))}catch(e){sc.ci=0}
+  scBtn();scSt("Scanning… hold the barcode inside the frame.");const t0=Date.now();
+  sc.tip=setTimeout(()=>{if(sc.running&&sc.seen<t0)scSt("No barcode detected yet. Hold it steady, a little closer, with good light.")},12000)}
+ catch(e){sc.inst=null;sc.running=false;scBtn();const m=String(e&&e.message||e),den=/denied|NotAllowed|Permission/i.test(m);
+  scSt(den&&window.self!==window.top?"This page is inside a preview frame, which blocks the camera. Open http://localhost:8000 in a normal Chrome or Edge tab.":den?"Camera permission was denied. Allow the camera in the browser address bar, then press Start Camera.":/NotFound|Requested device|Overconstrained/i.test(m)?"Camera not available on this device. Type a barcode below.":"Could not start the camera: "+m)}}
+async function scanStop(){clearTimeout(sc.tip);const i=sc.inst;sc.inst=null;sc.running=false;if(i){try{await i.stop()}catch(e){}try{i.clear()}catch(e){}}scBtn()}
+function scanClose(){if(!sc.open&&!sc.inst)return;sc.open=false;document.body.classList.remove("sc-open");const d=document.getElementById("scanner");if(d){d.hidden=true;d.innerHTML=""}return scanStop()}
+async function scanToggle(){if(sc.running){await scanStop();scSt("Camera stopped.")}else scanStart(sc.cams[sc.ci]&&sc.cams[sc.ci].id)}
+function scanSwitch(){if(sc.cams.length<2)return;sc.ci=(sc.ci+1)%sc.cams.length;scanStart(sc.cams[sc.ci].id)}
+function scanHit(t,res){const n=Date.now(),same=t===sc.last&&n-sc.seen<2000;sc.seen=n;if(same)return;sc.last=t;
+ let f="";try{f=res.result.format.formatName||""}catch(e){}scanResolve(t,f)}
+function scanManual(){const v=$("#sm-in").value;if(!v.trim())return scanShow({err:"Enter a barcode first."});scanResolve(v)}
+function scanShow(r){if(sc.mode==="product"){ps.r=r;return psDraw()}sc.r=r;scanDraw()}
+function scanProductCode(raw){
+ const t=String(raw||"").trim(),codes=[t];
+ // QR payloads may be a plain product code, SMARTMART:CODE, JSON, or URL.
+ if(/^SMARTMART:/i.test(t))codes.push(t.replace(/^SMARTMART:/i,"").trim());
+ try{
+  const j=JSON.parse(t);
+  if(j&&typeof j==="object")["barcode","barCode","sku","productCode","product_id","productId","id","code"].forEach(k=>{if(j[k]!=null)codes.push(String(j[k]).trim())});
+ }catch(e){}
+ try{
+  const u=new URL(t);
+  ["barcode","barCode","sku","productCode","product_id","productId","id","code"].forEach(k=>{const v=u.searchParams.get(k);if(v)codes.push(v.trim())});
+  const last=u.pathname.split("/").filter(Boolean).pop();if(last)codes.push(decodeURIComponent(last));
+ }catch(e){}
+ return [...new Set(codes.filter(Boolean))];
+}
+function scanResolve(raw,fmt){
+ if(sc.mode==="product")return psResolve(raw,fmt);
+ const t=String(raw||"").trim();
+ if(!t||t.length>2048||/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(t))
+  return scanShow({err:"The scanned QR/barcode content is empty or invalid."});
+ const codes=scanProductCode(t);
+ const p=S.products.find(x=>codes.some(k=>scZ(x.barcode)===scZ(k)||String(x.id)===k));
+ const kind=String(fmt||"").toUpperCase().includes("QR")?"QR code":"Barcode";
+ if(!p){scSt(`${kind} detected, but no matching product was found.`);
+  return scanShow({det:t,fmt,nf:true,kind})}
+ const l=cart.find(c=>c.id===p.id),have=stock(p);let msg="";
+ if(have<1)msg="Out of stock. Not added to the bill.";
+ else if((l?l.q:0)+1>have)msg=`Only ${have} in stock. Not added.`;
+ else{l?l.q++:cart.push({id:p.id,bc:p.barcode,name:p.name,price:p.price,q:1});msg="Added to the bill.";R()}
+ scSt(`✓ ${kind} detected. Scan the next item or close the camera.`);
+ scanShow({det:t,fmt,pid:p.id,msg,kind})
+}
+function scanQ(d){const r=sc.r,p=r&&S.products.find(x=>x.id===r.pid),i=cart.findIndex(c=>c.id===r.pid);if(!p)return;
+ if(i<0){if(d>0&&stock(p)>0){cart.push({id:p.id,bc:p.barcode,name:p.name,price:p.price,q:1});r.msg="Added to the bill."}}
+ else{const q=cart[i].q+d;if(q<1){cart.splice(i,1);r.msg="Removed from the bill."}else if(q>stock(p))r.msg=`Only ${stock(p)} in stock.`;else{cart[i].q=q;r.msg="Quantity updated."}}
+ R();scanDraw()}
+function scanRetry(){sc.r=null;sc.last="";scanDraw();sc.running?scSt("Scanning… hold the barcode inside the frame."):scanStart(sc.cams[sc.ci]&&sc.cams[sc.ci].id)}
+function scanAddProduct(){const bc=sc.r&&sc.r.det;scanClose();go("products");setTimeout(()=>{const b=$("#pb"),n=$("#pn");if(b&&bc)b.value=bc;if(n)n.focus()},60)}
+function scanDraw(){const b=$("#sm-res");if(!b)return;const r=sc.r;if(!r){b.innerHTML="";return}let h="";
+ if(r.det)h+=`<div class="sc-res"><b class="ok">✓ ${esc(r.kind||"Code")} detected: ${esc(r.det)}</b>${r.fmt?` <span class="mu">(${esc(r.fmt.replace(/_/g,"-"))})</span>`:""}</div>`;
+ const p=r.pid&&S.products.find(x=>x.id===r.pid);
+ if(p){const l=cart.find(c=>c.id===p.id);h+=`<div class="sc-res"><div class="tw"><table><tr><th>Product</th><td><b>${esc(p.name)}</b></td></tr><tr><th>Barcode</th><td>${esc(p.barcode)}</td></tr>${p.cat?`<tr><th>Category</th><td>${esc(p.cat)}</td></tr>`:""}<tr><th>Price</th><td>₹${p.price}</td></tr><tr><th>Quantity</th><td>${l?l.q:0}</td></tr><tr><th>Line total</th><td><b>₹${((l?l.q:0)*p.price).toFixed(2)}</b></td></tr><tr><th>Stock</th><td>${stock(p)}</td></tr></table></div>
+  <p><b>${esc(r.msg||"")}</b></p><div class="row"><button class="b g" onclick="scanQ(-1)" aria-label="Decrease quantity">−</button><b>In bill: ${l?l.q:0}</b><button class="b g" onclick="scanQ(1)" aria-label="Increase quantity">+</button></div></div>`}
+ if(r.nf)h+=`<div class="sc-res sc-err"><b>Product Not Found</b><p>No product with barcode ${esc(r.det)} is in your Products list.</p><div class="row"><button class="b" onclick="scanRetry()">Try Again</button><button class="b g" onclick="scanAddProduct()">Add Product</button></div></div>`;
+ if(r.err)h+=`<div class="sc-res sc-err"><b>${esc(r.err)}</b><div class="row" style="margin-top:8px"><button class="b" onclick="scanRetry()">Try Again</button></div></div>`;
+ b.innerHTML=h}
+scan=scanOpen;
+/* ===== POS billing (frontend only): replaces the Billing view; stock/bill saving uses the app's existing checkout() ===== */
+const ps={r:null};
+/* ===== Products page: scan a barcode with the camera, a USB scanner or by typing; show the product or offer to add it ===== */
+function psHtml(){const r=ps.r;if(!r)return"";
+ if(r.err)return `<div class="sc-res sc-err"><b>${esc(r.err)}</b></div>`;
+ const kind=r.kind||"Barcode";
+ if(r.nf)return `<div class="sc-res sc-err"><b>Product not registered</b><p>${esc(kind)} <b>${esc(r.det)}</b> is not in this shop's Products list yet.</p><div class="row"><button class="b" onclick="psAdd()">Add this product</button><button class="b g" onclick="psNext()">Scan next</button></div></div>`;
+ const p=S.products.find(x=>x.id===r.p.id)||r.p,st=stock(p),ex=p.batches.filter(b=>b.qty>0&&b.exp).map(b=>b.exp).sort()[0],d=ex?days(ex):null,
+ tag=d!==null&&d<0?'<span class="tag er">Expired</span>':st==0?'<span class="tag er">Out of stock</span>':st<=p.min?'<span class="tag wa">Restock</span>':d!==null&&d<=S.cfg.exp?'<span class="tag wa">Expiring</span>':'<span class="tag ok">In stock</span>',
+ bt=p.batches.filter(b=>b.qty>0).map(b=>`${b.qty} pcs${b.exp?" (expires "+esc(b.exp)+")":""}`).join(", ")||"-";
+ return `<div class="sc-res"><b class="ok">✓ ${esc(kind)} detected: ${esc(r.det)}</b><div class="tw"><table><tr><th>Product</th><td><b>${esc(p.name)}</b></td></tr><tr><th>Barcode</th><td>${esc(p.barcode)}</td></tr>${p.cat?`<tr><th>Category</th><td>${esc(p.cat)}</td></tr>`:""}<tr><th>Price</th><td>₹${p.price}</td></tr>${mgr()&&p.cost?`<tr><th>Purchase price</th><td>₹${p.cost}</td></tr>`:""}<tr><th>Stock</th><td><b>${st}</b> ${tag}</td></tr><tr><th>Reorder at</th><td>${p.min}</td></tr><tr><th>Batches</th><td>${bt}</td></tr></table></div><div class="row" style="margin-top:8px">${mgr()?'<button class="b g" onclick="psEdit()">Edit product</button>':""}<button class="b" onclick="psReceive()">Receive stock</button><button class="b g" onclick="psNext()">Scan next</button></div></div>`}
+function psDraw(){const h=psHtml(),a=$("#ps-res");if(a)a.innerHTML=h;if(sc.open&&sc.mode==="product"){const b=$("#sm-res");if(b)b.innerHTML=h}}
+async function psResolve(raw,fmt){const t=String(raw||"").trim();
+ if(!t||t.length>2048||/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(t)){ps.r={err:"The scanned QR/barcode content is empty or invalid."};return psDraw()}
+ const codes=scanProductCode(t),kind=String(fmt||"").toUpperCase().includes("QR")?"QR code":"Barcode";
+ let p=S.products.find(x=>codes.some(k=>scZ(x.barcode)===scZ(k)||String(x.id)===k));
+ try{const r=await call("/api/products/lookup/?"+codes.slice(0,10).map(c=>"code="+encodeURIComponent(c)).join("&"));p=r.found?(S.products.find(x=>x.id===r.product.id)||r.product):null}catch(e){if(e instanceof ApiErr&&e.status===401)return failed(e)}
+ ps.r=p?{p,det:t,fmt,kind}:{nf:true,det:t,fmt,kind};if(p&&!S.products.some(x=>x.id===p.id))pollNow();
+ scSt(p?`✓ ${kind} detected: ${p.name}`:`${kind} detected, but this product is not registered.`);psDraw();const i=$("#psi");if(i)i.value=""}
+function psManual(){const i=$("#psi"),v=i?i.value:"";if(!v.trim()){ps.r={err:"Enter or scan a barcode first."};return psDraw()}psResolve(v,"")}
+function psNext(){ps.r=null;sc.last="";psDraw();const i=$("#psi");if(i&&!sc.open)i.focus();if(sc.open&&!sc.running)scanStart(sc.cams[sc.ci]&&sc.cams[sc.ci].id)}
+function psEdit(){const id=ps.r&&ps.r.p&&ps.r.p.id;scanClose();if(id&&S.products.some(x=>x.id===id))editP(id);else toast("Refreshing the product list. Try again in a moment.")}
+function psReceive(){const id=ps.r&&ps.r.p&&ps.r.p.id;scanClose();const s=$("#rp"),q=$("#rq");if(s&&id)s.value=id;if(q){q.scrollIntoView({behavior:"smooth",block:"center"});q.focus()}}
+function psAdd(){const r=ps.r,bc=r?(scanProductCode(r.det).find(c=>c!==r.det)||r.det):"";scanClose();editId=null;ps.r=null;R();const b=$("#pb"),n=$("#pn"),f=$("#pf");if(b)b.value=bc;if(f)f.scrollIntoView({behavior:"smooth"});if(n)n.focus()}
+/* USB barcode scanners type the code very fast and press Enter. On the Products page that is caught even when no box is selected. */
+const wedge={buf:"",last:0};
+document.addEventListener("keydown",e=>{if(!AUTH||view!=="products"||!$("#dlg").hidden||e.ctrlKey||e.metaKey||e.altKey)return;const g=e.target&&e.target.tagName;if(g==="INPUT"||g==="TEXTAREA"||g==="SELECT")return;
+ const n=Date.now();if(n-wedge.last>80)wedge.buf="";wedge.last=n;
+ if(e.key==="Enter"){if(wedge.buf.length>=4){e.preventDefault();psResolve(wedge.buf,"")}wedge.buf="";return}if(e.key.length===1)wedge.buf+=e.key});
+var custName="",custPh="",payM="Cash",payRecv="",lastSale="",saleBusy=false;
+const inr=n=>"₹"+Number(n).toFixed(2);
+function billTotals(){const sub=cart.reduce((a,c)=>a+c.price*c.q,0),dv=sub*disc/100,gv=(sub-dv)*S.cfg.gst/100;return{items:cart.reduce((a,c)=>a+c.q,0),sub,dv,gv,grand:+(sub-dv+gv).toFixed(2)}}
+function balHtml(t){const r=+payRecv||0;return payM!=="Cash"?`Amount received: <b>${inr(t.grand)}</b>`:r>=t.grand?`<span class="ok">Change to return: <b>${inr(r-t.grand)}</b></span>`:`<span class="er">Short by ${inr(t.grand-r)}</span>`}
+function balUpd(){const e=$("#bal");if(e)e.innerHTML=balHtml(billTotals())}
+function qAdj(i,d){const c=cart[i];if(!c)return;if(c.q+d<1){cart.splice(i,1);return R()}setQ(i,c.q+d)}
+V.billing=()=>{const t=billTotals(),cash=payM==="Cash",opts=S.products.map(p=>`<option value="${p.id}">${esc(p.name)} (${stock(p)} in stock)</option>`).join("");
+return `<h1>Billing</h1><p class="sub">Scan items one by one. Each scan adds the product to the bill; scanning it again adds 1 more.</p>
+<div class="card"><div class="row"><button class="b" style="font-size:16px;padding:12px 18px" onclick="scan()">Scan with camera</button><input id="bc" placeholder="Scan or type QR / barcode value, then press Enter" onkeydown="if(event.key==='Enter')addBar()"><button class="b g" onclick="addBar()">Add item</button></div>
+${S.products.length?`<div class="row"><select id="bs">${opts}</select><button class="b g" onclick="addId($('#bs').value)">Add selected</button></div>`:'<div class="empty">No products yet. Add products first.</div>'}</div>
+<div class="pos"><div class="card"><div class="row"><h2 style="margin:0;flex:1">Current bill</h2>${cart.length?'<button class="b g" onclick="ask(\'Remove all items from this bill?\',()=>{cart=[];R()})">Clear cart</button>':""}</div>
+${cart.length?`<div class="tw"><table><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Total</th><th>Action</th></tr>${cart.map((c,i)=>`<tr><td>${esc(c.name)}<div class="mu" style="font-size:12px">${esc(c.bc)}</div></td><td>₹${c.price}</td><td><div class="row" style="margin:0;flex-wrap:nowrap"><button class="b g" onclick="qAdj(${i},-1)" aria-label="Decrease">−</button><input type="number" min="1" value="${c.q}" style="width:64px;flex:none;min-width:0" onchange="setQ(${i},this.value)"><button class="b g" onclick="qAdj(${i},1)" aria-label="Increase">+</button></div></td><td><b>${inr(c.price*c.q)}</b></td><td><button class="b r" onclick="cart.splice(${i},1);R()">Remove</button></td></tr>`).join("")}</table></div>`:'<div class="empty">No items yet. Scan a QR code or barcode to start a bill.</div>'}</div>
+<div><div class="card"><h2>Bill summary</h2><p>Total items: <b>${t.items}</b></p><p>Subtotal: <b>${inr(t.sub)}</b></p><div class="row"><label class="mu">Discount % <input type="number" min="0" max="100" value="${disc}" style="width:90px" onchange="disc=Math.min(100,Math.max(0,+this.value||0));R()"></label></div>
+${t.dv>0?`<p>Discount: <b>−${inr(t.dv)}</b></p>`:""}${S.cfg.gst>0?`<p>GST ${S.cfg.gst}%: <b>${inr(t.gv)}</b></p>`:""}<div class="big">Grand total ${inr(t.grand)}</div></div>
+<div class="card"><h2>Customer and payment</h2><div class="row"><input placeholder="Customer name (optional)" value="${esc(custName)}" oninput="custName=this.value"><input type="tel" placeholder="Phone (optional)" value="${esc(custPh)}" oninput="custPh=this.value"></div>
+<div class="row"><select onchange="payM=this.value;R()">${["Cash","UPI","Card"].map(m=>`<option ${m===payM?"selected":""}>${m}</option>`).join("")}</select><input type="number" min="0" step="0.01" placeholder="Amount received" value="${cash?esc(payRecv):t.grand.toFixed(2)}" ${cash?"":"readonly"} oninput="payRecv=this.value;balUpd()"></div>
+<p id="bal">${balHtml(t)}</p><button class="b" style="width:100%;font-size:18px;padding:14px" ${cart.length?"":"disabled"} onclick="genBill()">GENERATE BILL</button></div></div></div>`};
+function genBill(){if(!cart.length)return toast("The bill is empty. Scan a product first.");const t=billTotals(),cash=payM==="Cash",rc=cash?+payRecv||0:t.grand;
+ if(cash&&rc<t.grand)return toast(`Amount received is less than the total (${inr(t.grand)}).`);scanClose();
+ const d=$("#dlg");d.hidden=false;d.innerHTML=`<div class="mb"><h2>Confirm payment</h2><p>Items: <b>${t.items}</b><br>Total: <b>${inr(t.grand)}</b><br>Payment: <b>${payM}</b><br>Received: <b>${inr(rc)}</b><br>Change to return: <b>${inr(Math.max(0,rc-t.grand))}</b></p><div class="row"><button class="b" onclick="finishSale()">Confirm and generate bill</button><button class="b g" onclick="closeDlg()">Back</button></div></div>`}
+async function finishSale(){if(saleBusy||!cart.length)return;saleBusy=true;closeDlg();try{await checkout()}finally{saleBusy=false}}
+function newBill(){lastSale="";closeDlg();const i=$("#bc");i&&i.focus()}
+function receipt(no){const b=S.bills.find(x=>x.no===no);if(!b)return;const sub=b.sub??b.total,f=lastSale===no,d=$("#dlg");d.hidden=false;
+ d.innerHTML=`<div class="mb">${f?'<p class="ok np"><b>✓ Payment successful. Bill completed.</b></p>':""}<div class="rc"><div style="text-align:center"><b style="font-size:18px">${esc(AUTH.shop.name.toUpperCase())}</b><br>Invoice: ${esc(b.no)}<br>${esc(new Date(b.t).toLocaleString())}</div>
+ ${b.cust||b.ph?`<div>Customer: ${esc(b.cust||"")} ${esc(b.ph||"")}</div>`:""}<hr><table><tr><th align="left">Item</th><th>Qty</th><th align="right">Price</th><th align="right">Amount</th></tr>${b.items.map(i=>`<tr><td>${esc(i.name)}</td><td align="center">${i.q}</td><td align="right">${inr(i.price)}</td><td align="right">${inr(i.q*i.price)}</td></tr>`).join("")}</table><hr>
+ <div class="t"><span>Subtotal</span><span>${inr(sub)}</span></div>${b.disc?`<div class="t"><span>Discount</span><span>−${inr(b.disc)}</span></div>`:""}${b.gst?`<div class="t"><span>GST</span><span>${inr(b.gst)}</span></div>`:""}<div class="t"><b>TOTAL</b><b>${inr(b.total)}</b></div>
+ ${b.pm?`<hr><div class="t"><span>Payment</span><span>${esc(b.pm)}</span></div><div class="t"><span>Received</span><span>${inr(b.rcv)}</span></div><div class="t"><span>Change</span><span>${inr(Math.max(0,b.rcv-b.total))}</span></div>`:""}<hr><div style="text-align:center">Thank you for shopping at ${esc(AUTH.shop.name)}!<br>Please visit again.</div></div>
+ <div class="row np" style="margin-top:10px"><button class="b" onclick="window.print()">PRINT BILL</button><button class="b g" onclick="newBill()">${f?"Start new bill":"Close"}</button></div></div>`}
+window.addEventListener("pagehide",()=>{scanStop()});
+</script>
+</body></html>
