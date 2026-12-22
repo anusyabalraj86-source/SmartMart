@@ -86,11 +86,34 @@ const emailOk=e=>/^[^\s'"<>\\]+@[^\s'"<>\\]+\.[^\s'"<>\\]+$/.test(e);
 /* ---------- talking to the Django server (login session + CSRF) ---------- */
 class ApiErr extends Error{constructor(m,status,code){super(m);this.status=status;this.code=code}}
 const cookie=n=>{const m=document.cookie.split("; ").find(c=>c.startsWith(n+"="));return m?decodeURIComponent(m.slice(n.length+1)):""};
-async function call(path,method,body){method=(method||"GET").toUpperCase();const h={"Accept":"application/json"};if(body!==undefined)h["Content-Type"]="application/json";if(method!=="GET")h["X-CSRFToken"]=cookie("csrftoken");
- let r;try{r=await fetch(path,{method,headers:h,credentials:"same-origin",body:body!==undefined?JSON.stringify(body):undefined})}catch(e){throw new ApiErr("Cannot reach the server. Check your connection and that the Django server is running.",0,"offline")}
- let j=null;try{j=await r.json()}catch(e){}
- if(!r.ok){const m=j&&j.detail;throw new ApiErr(typeof m==="string"?m:r.status===403?"You are not allowed to do this.":"Server error "+r.status,r.status,j&&j.code)}
- return j}
+
+async function call(path,method,body){
+ method=(method||"GET").toUpperCase();pate 
+ const h={"Accept":"application/json"};
+ if(body!==undefined)h["Content-Type"]="application/json";
+ if(method!=="GET")h["X-CSRFToken"]=cookie("csrftoken");
+
+ let r;
+ try{
+  r=await fetch("https://smartmart-ws0x.onrender.com"+path,{
+   method,
+   headers:h,
+   credentials:"include",
+   body:body!==undefined?JSON.stringify(body):undefined
+  });
+ }catch(e){
+  throw new ApiErr("Cannot reach the server. Check your connection.",0,"offline");
+ }
+
+ let j=null;
+ try{j=await r.json()}catch(e){}
+
+ if(!r.ok){
+  const m=j&&j.detail;
+  throw new ApiErr(typeof m==="string"?m:r.status===403?"You are not allowed to do this.":"Server error "+r.status,r.status,j&&j.code);
+ }
+ return j;
+}
 function failed(e){if(!(e instanceof ApiErr)){console.error(e);return toast("Something went wrong: "+e.message)}
  if(e.status===401&&AUTH){resetLocal();toast("You were logged out. Please log in again.");return R()}
  if(e.code==="no_shop"&&AUTH){AUTH.shop=null;stopPolling();return R()}
@@ -331,8 +354,22 @@ const NF={pred:{lead:3,cover:7,filter:"all",data:null,open:new Set()},
 const nfDate=o=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const nfInr=n=>n==null?"-":"₹"+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const nfNum=n=>n==null?"-":Number(n).toLocaleString("en-IN");
-async function nfReq(path,opt){let r;try{r=await fetch(path,Object.assign({credentials:"same-origin"},opt))}catch(e){throw new Error("Cannot reach the Django server. Start it with:  python manage.py runserver")}
- if(!r.ok){let m="Server error "+r.status;try{const j=await r.json();m=j.detail||m}catch(e){}if(r.status===401&&AUTH){resetLocal();R()}throw new Error(m)}return r}
+
+async function nfReq(path,opt){
+ let r;
+ try{
+  r=await fetch("https://smartmart-ws0x.onrender.com"+path,Object.assign({credentials:"include"},opt));
+ }catch(e){
+  throw new Error("Cannot reach the server. Check your connection and try again.");
+ }
+ if(!r.ok){
+  let m="Server error "+r.status;
+  try{const j=await r.json();m=j.detail||m}catch(e){}
+  if(r.status===401&&AUTH){resetLocal();R()}
+  throw new Error(m);
+ }
+ return r;
+}
 const nfJson=async(p,o)=>(await nfReq(p,o)).json();
 const nfNoServer=t=>`<h1>${t}</h1><div class="card nf-warn"><h2>Open the app through the Django server</h2><p class="mu">This page needs the backend. You opened the file directly (file://). Start the server (see README.txt) and open <b>http://localhost:8000</b> instead.</p></div>`;
 
