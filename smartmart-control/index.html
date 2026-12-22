@@ -88,7 +88,7 @@ class ApiErr extends Error{constructor(m,status,code){super(m);this.status=statu
 const cookie=n=>{const m=document.cookie.split("; ").find(c=>c.startsWith(n+"="));return m?decodeURIComponent(m.slice(n.length+1)):""};
 
 async function call(path,method,body){
- method=(method||"GET").toUpperCase();pate 
+ method=(method||"GET").toUpperCase();
  const h={"Accept":"application/json"};
  if(body!==undefined)h["Content-Type"]="application/json";
  if(method!=="GET")h["X-CSRFToken"]=cookie("csrftoken");
