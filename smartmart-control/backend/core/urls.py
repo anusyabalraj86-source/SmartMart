@@ -4,6 +4,7 @@ from . import auth_views as av
 from . import views as v
 
 urlpatterns = [
+    path("csrf/", v.csrf_token),
     path("health/", v.Health.as_view()),
 
     # accounts

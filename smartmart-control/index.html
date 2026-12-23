@@ -86,13 +86,22 @@ const emailOk=e=>/^[^\s'"<>\\]+@[^\s'"<>\\]+\.[^\s'"<>\\]+$/.test(e);
 /* ---------- talking to the Django server (login session + CSRF) ---------- */
 class ApiErr extends Error{constructor(m,status,code){super(m);this.status=status;this.code=code}}
 const cookie=n=>{const m=document.cookie.split("; ").find(c=>c.startsWith(n+"="));return m?decodeURIComponent(m.slice(n.length+1)):""};
+let csrfToken = "";
 
+async function loadCsrfToken(){
+ const r = await fetch("https://smartmart-ws0x.onrender.com/api/csrf/", {
+  method: "GET",
+  credentials: "include"
+ });
+ if(!r.ok) throw new Error("Could not get CSRF token");
+ const data = await r.json();
+ csrfToken = data.csrfToken;
+}
 async function call(path,method,body){
  method=(method||"GET").toUpperCase();
  const h={"Accept":"application/json"};
  if(body!==undefined)h["Content-Type"]="application/json";
- if(method!=="GET")h["X-CSRFToken"]=cookie("csrftoken");
-
+ if(method!=="GET")h["X-CSRFToken"]=csrfToken;
  let r;
  try{
   r=await fetch("https://smartmart-ws0x.onrender.com"+path,{
@@ -192,7 +201,7 @@ async function afterAuth(me){AUTH={email:me.email,role:me.role,shop:me.shop};SYN
  view=mgr()?"dash":"products";R();startPolling();offerLegacy()}
 async function logout(){try{await call("/api/auth/logout/","POST",{})}catch(e){}resetLocal();R()}
 async function boot(){if(location.protocol==="file:"){$("#app").innerHTML='<div class="auth card"><h1>SmartMart Control</h1><div class="card nf-warn"><h2>Open the app through the Django server</h2><p class="mu">You opened the file directly. Start the server (see README.txt) and open <b>http://localhost:8000</b>.</p></div></div>';return}
- try{const me=await call("/api/auth/me/");if(me.authenticated)await afterAuth(me);else R()}
+try{await loadCsrfToken();const me=await call("/api/auth/me/");if(me.authenticated)await afterAuth(me);else R()}
  catch(e){$("#app").innerHTML=`<div class="auth card"><h1>SmartMart Control</h1><div class="card nf-warn"><h2>Cannot reach the server</h2><p class="mu">${esc(e.message)}</p><button class="b" onclick="boot()">Try again</button></div></div>`}}
 
 async function importCsv(txt){const g={};let bad=0;txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const c=l.split(",").map(x=>x.trim());

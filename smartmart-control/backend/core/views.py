@@ -2,7 +2,8 @@ import datetime as dt
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -14,6 +15,10 @@ from . import services as sv
 from .models import Product
 from .util import date_arg, now, today_local
 
+
+@ensure_csrf_cookie
+def csrf_token(request):
+    return JsonResponse({"csrfToken": get_token(request)})
 
 @ensure_csrf_cookie
 def index(request):
