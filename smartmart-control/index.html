@@ -190,7 +190,11 @@ ${reg?`<div class="row"><label><input type="radio" name="rk" ${regKind==="create
 async function authGo(){const e=$("#em").value.trim().toLowerCase(),p=$("#pw").value,reg=authMode==="register";
  if(!emailOk(e))return toast("Enter a valid email address.");if(!p)return toast("Enter your password.");if(reg&&p.length<8)return toast("Use a password of 8 or more characters.");
  const b={email:e,password:p};if(reg){b.mode=regKind;if(regKind==="join"){b.shop_code=($("#sc").value||"").trim();if(!b.shop_code)return toast("Enter the shop code.")}else b.shop_name=($("#sn").value||"").trim()}
- try{await afterAuth(await call(reg?"/api/auth/register/":"/api/auth/login/","POST",b))}catch(x){failed(x)}}
+ try{
+ const me=await call(reg?"/api/auth/register/":"/api/auth/login/","POST",b);
+ await loadCsrfToken();
+ await afterAuth(me);
+}catch(x){failed(x)}}
 function setupView(){$("#app").innerHTML=`<div class="auth card"><h1>Choose your shop</h1><p class="sub">${esc(AUTH.email)} is not part of a shop yet. Join your team's shop with its code, or create a new shop.</p>
 <h2>Join a shop</h2><input id="sc" placeholder="Shop code" maxlength="12" style="text-transform:uppercase"><button class="b" style="width:100%" onclick="setupGo('join')">Join shop</button>
 <h2 style="margin-top:18px">Or create a new shop</h2><input id="sn" placeholder="Shop name" maxlength="120"><button class="b g" style="width:100%" onclick="setupGo('create')">Create shop</button><button class="b g" style="width:100%;margin-top:14px" onclick="logout()">Log out</button></div>`}
